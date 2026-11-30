@@ -1,2 +1,3 @@
-# remote-display-web
-Remote Display static WebRTC browser client. Authentication and signalling use Cloudflare; media is direct UDP. No server credentials or device profiles.
+# Remote Display Web
+
+Static browser client only. The private managed project contains the source. No passwords, device keys, logs, profiles or host binaries are published here.

@@ -246,3 +246,5 @@ body.browser-client .fields {flex-wrap:wrap}
 body.browser-client .fields label {min-width:min(220px,100%)}
 #returnToVideo {margin-bottom:20px}
 @media(max-width:480px){header{padding:0 18px}main{padding:20px 18px}small{display:none}.self{padding:16px}.fields button{width:100%}}
+
+.browser-performance{position:absolute;left:12px;bottom:12px;width:min(900px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:hidden;background:#131d2be8;border-radius:12px;color:#e5edf7;pointer-events:none}#viewPerformanceLegend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;font-size:11px}#viewPerformanceLegend i{display:inline-block;width:8px;height:8px;margin-right:5px}#viewPerformanceNote{padding:0 12px 12px;font-size:11px}

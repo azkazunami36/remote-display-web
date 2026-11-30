@@ -1,6 +1,6 @@
 {
   "project": "dev.kazunami.imac-display-bridge",
-  "sourceCommit": "d14fa5e460a833f7c4b0ef8effad398d6af55f44",
+  "sourceCommit": "cb2c3d1736d51825064378408a812e42170ed0f7",
   "files": {
     "index.html": "d295f76a216ed3d705b589f8fbaa9044c9bb9e4b5b49a6d1f54138e02f39a346",
     "client.js": "80f28968108e231ee6c4e3613d10ec33857f2cf7aa51bf22d42333ace85f005f",

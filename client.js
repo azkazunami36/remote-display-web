@@ -3642,6 +3642,13 @@ var require_opusscript = __commonJS({
 // src/browser/client.ts
 init_globals();
 
+// src/browser/audio-clock.ts
+init_globals();
+function audioRenderBase(stamp, wallMs, monoMs, baseLatencySeconds, outputLatencySeconds) {
+  if (![stamp.contextTime, stamp.performanceTime, wallMs, monoMs, baseLatencySeconds, outputLatencySeconds].every(Number.isFinite) || stamp.contextTime <= 0 || stamp.performanceTime <= 0) return void 0;
+  return wallMs - monoMs + stamp.performanceTime - stamp.contextTime * 1e3 - (Math.max(0, baseLatencySeconds) + Math.max(0, outputLatencySeconds)) * 1e3;
+}
+
 // src/browser/decoder-policy.ts
 init_globals();
 function decoderPreference(codec, platform) {
@@ -8169,8 +8176,12 @@ async function openDb() {
 function stored(key, value) {
   return new Promise((r, j) => {
     const tx = database.transaction("profile", value === void 0 ? "readonly" : "readwrite"), q = value === void 0 ? tx.objectStore("profile").get(key) : tx.objectStore("profile").put(value, key);
-    q.onsuccess = () => r(q.result);
-    q.onerror = () => j(q.error);
+    let result;
+    q.onsuccess = () => {
+      result = q.result;
+    };
+    tx.oncomplete = () => r(result);
+    tx.onabort = tx.onerror = () => j(tx.error || q.error);
   });
 }
 function list() {
@@ -8243,7 +8254,7 @@ $("leave").onclick = () => {
   clearTimeout(retry);
   active?.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
 };
-$("audioResume").onclick = () => void active?.resumeAudio();
+$("audioResume").onclick = () => void active?.resumeAudio().catch(() => status("\u30D6\u30E9\u30A6\u30B6\u30FC\u306E\u97F3\u58F0\u8A31\u53EF\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044"));
 var BrowserSession = class {
   constructor(grant) {
     this.grant = grant;
@@ -8346,7 +8357,7 @@ var BrowserSession = class {
       this.playback.observeOutputUnderflows(e.data.underflows);
     };
     this.playback = new AudioPlayback((pcm, source) => {
-      if (settings.mute) return;
+      if (settings.mute || this.audioContext.state !== "running") return;
       const data = pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.length);
       this.node.port.postMessage({ pcm: data, source }, [data]);
     });
@@ -8358,7 +8369,13 @@ var BrowserSession = class {
     this.playback.on("reset", () => this.node.port.postMessage({ reset: true }));
     this.timer = setInterval(() => this.tick(), 20);
     this.drawTimer = setInterval(() => this.draw(), 2);
-    await this.resumeAudio();
+    this.audioContext.onstatechange = () => {
+      $("audioResume").style.display = this.audioContext.state === "running" ? "none" : "block";
+      this.node.port.postMessage({ reset: true });
+      if (this.audioContext.state === "running") this.playback?.catchup(Date.now());
+    };
+    void this.resumeAudio().catch(() => {
+    });
     const offer = await this.pc.createOffer();
     await this.pc.setLocalDescription(offer);
     await new Promise((r) => {
@@ -8480,10 +8497,12 @@ var BrowserSession = class {
       this.send({ kind: "ping", ts: this.stat.lastPing });
       this.health();
     }
-    const ts = this.audioContext.getOutputTimestamp();
-    if (ts.contextTime > 0 && ts.performanceTime > 0) this.node.port.postMessage({ wallBase: performance.timeOrigin + ts.performanceTime - ts.contextTime * 1e3 - ((this.audioContext.outputLatency || 0) + (this.audioContext.baseLatency || 0)) * 1e3 });
+    const ts = this.audioContext.getOutputTimestamp?.() || {}, base = audioRenderBase(ts, Date.now(), performance.now(), this.audioContext.baseLatency || 0, this.audioContext.outputLatency || 0);
+    this.playback.outputLatencyMs = (this.audioContext.outputLatency || 0) * 1e3;
+    this.playback.timeline.audioRenderReservationMs = (this.audioContext.baseLatency || 0) * 1e3;
+    if (this.audioContext.state === "running") this.node.port.postMessage({ wallBase: base ?? Date.now() - this.audioContext.currentTime * 1e3 });
     const plans = this.playback.networkTiming(), audio = plans.audio;
-    if (audio && this.clock.state().known) this.node.port.postMessage({ timeline: this.clock.state().localMinusRemoteMs + audio.budgetMs + 12.5 + (this.audioContext.baseLatency || 0) * 1e3, rate: audio.playbackRate || 1, preserve: audio.playbackRate > 1.0011 || audio.playbackRate < 0.9989 });
+    if (audio && this.clock.state().known && this.audioContext.state === "running") this.node.port.postMessage({ timeline: this.clock.state().localMinusRemoteMs + audio.budgetMs + 12.5 + (this.audioContext.baseLatency || 0) * 1e3, rate: audio.playbackRate || 1, preserve: audio.playbackRate > 1.0011 || audio.playbackRate < 0.9989 });
     if (Date.now() - (this.stat.updated || 0) > 1e3) {
       this.stat.updated = Date.now();
       $("stats").textContent = `${this.stat.route || "\u63A5\u7D9A\u4E2D"} \xB7 RTT ${this.stat.rttMs.toFixed(1)} ms
@@ -8528,7 +8547,12 @@ var BrowserSession = class {
       }
       if (!("VideoDecoder" in globalThis)) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u306FWebCodecs\u306B\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u305B\u3093");
       const cfg = { codec, optimizeForLatency: true, hardwareAcceleration: decoderPreference(f.codec, navigator.platform) };
-      if (!(await VideoDecoder.isConfigSupported(cfg)).supported) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u30B3\u30FC\u30C7\u30C3\u30AF\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002H.264\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
+      let supported = await VideoDecoder.isConfigSupported(cfg);
+      if (!supported.supported && cfg.hardwareAcceleration === "prefer-software") {
+        cfg.hardwareAcceleration = "prefer-hardware";
+        supported = await VideoDecoder.isConfigSupported(cfg);
+      }
+      if (!supported.supported) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u30B3\u30FC\u30C7\u30C3\u30AF\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002H.264\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
       if (this.closed || generation !== this.decoderGeneration) return;
       if (this.decoder?.state === "configured") {
         try {
@@ -8639,8 +8663,13 @@ var BrowserSession = class {
     this.send({ kind: "idr" });
   }
   async resumeAudio() {
-    await this.audioContext?.resume();
-    $("audioResume").style.display = this.audioContext?.state === "running" ? "none" : "block";
+    if (!this.audioContext) return;
+    $("audioResume").style.display = "block";
+    if (this.audioContext.state !== "running") {
+      await this.audioContext.resume();
+      if (this.closed) return;
+    }
+    $("audioResume").style.display = this.audioContext.state === "running" ? "none" : "block";
   }
   close(reason, reconnect = false) {
     if (this.closed) return;

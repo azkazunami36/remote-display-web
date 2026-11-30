@@ -1,10 +1,10 @@
 {
   "project": "dev.kazunami.imac-display-bridge",
-  "sourceCommit": "9147b4675351727453e7e67ce4d8dd01d34c5af6",
+  "sourceCommit": "2ae067a87ca69952dc1810f4e83e0b220f8b2fd9",
   "files": {
-    "index.html": "b7940a06573b0dc8b7240f105ed3e67e6709acc5aa4a014f61f22d4c45fbddf4",
-    "style.css": "0981ae3aab24d93fc2c96a0a2773341fd9734d9bd5e5e4bfce272f2edd614da9",
-    "client.js": "f33c928fe531452b0c3561e2b47d73aa2cf4ad52bd211235f2a342c6085b56a4",
+    "index.html": "272a996743b86b1c1f68aa9a2f3a846c6764c7a7956cc422477c2f519ea77b9d",
+    "style.css": "0e7c6e0b7c942fb66d2e933101242e282530e680dfaf1232248dd4991700d3ed",
+    "client.js": "015ad51d43cc27dd45fa4b6b0955f49f336a1322fa543322c7c58514242839ee",
     "audio-worklet.js": "32cc96feacf70c3b4933dbdb3d05426ad10fcfe74d52c60e059653c8fa03b076",
     "video-flow.wasm": "8ed89a437641baed34099ddaa6b3d5b36f2b2bd9f426af8a460bf988ed49f7a8",
     "audio-ring.wasm": "4c5ec35dd2684587a72f9d053dda45fa4a5c1d82601fa3d220a6a747b310ab94",

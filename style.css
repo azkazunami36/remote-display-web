@@ -237,6 +237,7 @@ body.browser-client #stage {position:fixed;inset:0;margin:0;background:#080b10}
 #video {display:block;width:100%;height:100%;object-fit:contain;outline:none}
 #viewTools {position:absolute;top:14px;right:18px;display:flex;gap:8px}
 #viewTools button {background:#283c48e8}
+body.browser-client .settings-heading #deviceList {margin-left:auto;margin-right:8px}
 body.browser-viewing header,body.browser-viewing main {display:none}
 body.browser-client .self {grid-template-columns:minmax(170px,1fr) auto}
 body.browser-client .self .pill {grid-column:2;grid-row:1}

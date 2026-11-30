@@ -4214,6 +4214,7 @@ async function mountBrowserUi(handlers) {
   };
   window.remoteDisplay = api2;
   await Promise.resolve().then(() => (init_renderer(), renderer_exports));
+  document.getElementById("close").before(document.getElementById("deviceList"));
   document.getElementById("connectionSetup").parentElement.hidden = true;
   document.getElementById("clientOnly").textContent = "";
   document.getElementById("appContent").removeAttribute("inert");
@@ -8794,6 +8795,7 @@ function updateChoices(displays) {
 function showVideo(show2 = true) {
   const visible = show2 && !!active?.ready;
   $2("stage").hidden = !visible;
+  $2("deviceList").hidden = !visible;
   document.body.classList.toggle("browser-viewing", visible);
   $2("returnToVideo").hidden = !active?.ready || visible;
   if (visible) canvas.focus();
@@ -8811,6 +8813,7 @@ function restoreFullscreen() {
   });
 }
 $2("deviceList").onclick = () => {
+  $2("close").click();
   active?.release();
   showVideo(false);
 };

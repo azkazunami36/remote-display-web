@@ -1843,6 +1843,512 @@ var init_globals = __esm({
   }
 });
 
+// src/device-list.ts
+function deviceGroups(peers2) {
+  const groups = [{ title: "\u63A5\u7D9A\u5148", peers: [] }, { title: "\u63A5\u7D9A\u5143", peers: [] }, { title: "\u30D6\u30ED\u30C3\u30AF\u4E2D", peers: [] }];
+  for (const p of peers2) {
+    const index = p.blocked ? 2 : p.server ? 0 : 1;
+    groups[index].peers.push(p);
+  }
+  return groups.filter((g) => g.peers.length);
+}
+function deviceRole(peer) {
+  return peer.server && peer.client ? "\u76F8\u4E92\u63A5\u7D9A\u53EF\u80FD\u30C7\u30D0\u30A4\u30B9" : peer.server ? "\u30B5\u30FC\u30D0\u30FC\u30C7\u30D0\u30A4\u30B9" : "\u30AF\u30E9\u30A4\u30A2\u30F3\u30C8\u30C7\u30D0\u30A4\u30B9";
+}
+var init_device_list = __esm({
+  "src/device-list.ts"() {
+    init_globals();
+  }
+});
+
+// src/device-name.ts
+function commitNameOnEnter(event, commit) {
+  if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  commit();
+}
+function suggestedPrefix(name) {
+  let prefix = "";
+  for (const c of name.trim()) if (/[\p{L}\p{N}_-]/u.test(c) && prefix.length + c.length <= 32) prefix += c;
+  return prefix || "device";
+}
+var init_device_name = __esm({
+  "src/device-name.ts"() {
+    init_globals();
+  }
+});
+
+// src/performance-ui.ts
+function drawPerformance(data, force = false) {
+  const panel = document.getElementById("performancePanel"), canvas2 = document.getElementById("performanceCanvas");
+  if (!panel || !canvas2) return;
+  panel.hidden = !data;
+  lastData = data;
+  if (!data) {
+    lastSecond = void 0;
+    return;
+  }
+  const second = data.points?.at(-1)?.second;
+  if (!force && second === lastSecond && lastDeviceOutput === data.includeDeviceOutput) return;
+  lastSecond = second;
+  lastDeviceOutput = data.includeDeviceOutput;
+  const ctx2 = canvas2.getContext?.("2d");
+  if (!ctx2) return;
+  const width = Math.max(360, panel.clientWidth || 760), height = 350, ratio = window.devicePixelRatio || 1;
+  canvas2.width = width * ratio;
+  canvas2.height = height * ratio;
+  canvas2.style.width = "100%";
+  canvas2.style.height = height + "px";
+  ctx2.scale(ratio, ratio);
+  ctx2.fillStyle = "#131d2b";
+  ctx2.fillRect(0, 0, width, height);
+  ctx2.font = "12px system-ui";
+  ctx2.fillStyle = "#e5edf7";
+  ctx2.fillText("\u30D1\u30D5\u30A9\u30FC\u30DE\u30F3\u30B9 \xB7 \u76F4\u8FD160\u79D2 / \u7DCF\u9045\u5EF6\u304C\u6700\u5927\u306E1\u30B3\u30DE", 14, 22);
+  ctx2.fillStyle = "#a9b9cf";
+  ctx2.fillText(`RTT ${Number.isFinite(data.counters?.rttMs) ? data.counters.rttMs.toFixed(1) + " ms" : "\u672A\u8A08\u6E2C"} \xB7 \u97F3\u58F0\u4E0D\u8DB3 ${data.counters?.nativeUnderflows ?? 0}\u56DE \xB7 \u97F3\u58F0\u518D\u958B ${data.counters?.catchups ?? 0}\u56DE \xB7 \u8A08\u6E2C\u9664\u5916 ${(data.counters?.clockOrTraceInvalid ?? 0) + (data.counters?.incomplete ?? 0)}\u30B3\u30DE`, 14, 42);
+  for (const [lane, index] of [["video", 0], ["audio", 1]]) {
+    const stages = data.stages.filter((s) => s.lane === lane), points = data.points || [], top = 68 + index * 140, plot = { x: 52, y: top + 16, w: width - 68, h: 90 };
+    const maximum = Math.max(10, ...points.map((p) => stages.reduce((n, s) => n + (p.values?.[s.key] ?? 0), 0)), ...points.map((p) => p.best?.[lane]?.desiredTargetMs ?? p.best?.[lane]?.targetMs ?? 0)), scale = Math.ceil(maximum / 10) * 10;
+    ctx2.fillStyle = "#dae5f5";
+    const latest = [...points].reverse().slice(0, 2).find((p) => p.best?.[lane]);
+    const frame = latest?.best?.[lane];
+    ctx2.fillText((lane === "video" ? "\u6620\u50CF\uFF08\u671F\u5F85\u6642\u523B\u2192\u8868\u793A\u6295\u5165\uFF09" : data.includeDeviceOutput === false ? "\u97F3\u58F0\uFF08\u6A5F\u5668\u51FA\u529B\u9045\u5EF6\u3092\u9664\u304F\uFF09" : "\u97F3\u58F0\uFF08\u51FA\u529B\u63A8\u5B9A\u307E\u3067\uFF09") + (frame ? ` \xB7 #${frame.id} ${frame.totalMs.toFixed(1)}ms / ${latest.counts[lane]}\u30B3\u30DE` : " \xB7 \u5B8C\u5168\u7D4C\u8DEF\u3092\u5F85\u6A5F\u4E2D"), 14, top + 2);
+    for (let n = 0; n <= 2; n++) {
+      const y = plot.y + plot.h - n * plot.h / 2;
+      ctx2.strokeStyle = "#314157";
+      ctx2.beginPath();
+      ctx2.moveTo(plot.x, y);
+      ctx2.lineTo(plot.x + plot.w, y);
+      ctx2.stroke();
+      ctx2.fillStyle = "#a9b9cf";
+      ctx2.fillText((scale * n / 2).toFixed(0) + "ms", 2, y + 4);
+    }
+    points.forEach((p, i) => {
+      let bottom = plot.y + plot.h;
+      for (const s of stages) {
+        const value = p.values?.[s.key];
+        if (!Number.isFinite(value)) continue;
+        const h = value / scale * plot.h;
+        ctx2.fillStyle = s.color;
+        ctx2.fillRect(plot.x + i * plot.w / 60, bottom - h, Math.max(1, plot.w / 60 - 1), h);
+        bottom -= h;
+      }
+    });
+    ctx2.strokeStyle = "#ffffff";
+    ctx2.lineWidth = 1.5;
+    points.forEach((p, i) => {
+      const target = p.best?.[lane]?.desiredTargetMs ?? p.best?.[lane]?.targetMs;
+      if (!Number.isFinite(target)) return;
+      const y = plot.y + plot.h - target / scale * plot.h;
+      ctx2.beginPath();
+      ctx2.moveTo(plot.x + i * plot.w / 60, y);
+      ctx2.lineTo(plot.x + (i + 1) * plot.w / 60 - 1, y);
+      ctx2.stroke();
+    });
+    ctx2.lineWidth = 1;
+    ctx2.fillStyle = "#a9b9cf";
+    ctx2.fillText("\u221260\u79D2", plot.x, plot.y + plot.h + 17);
+    ctx2.fillText("\u221230\u79D2", plot.x + plot.w / 2 - 18, plot.y + plot.h + 17);
+    ctx2.fillText("\u73FE\u5728", plot.x + plot.w - 25, plot.y + plot.h + 17);
+  }
+  const legend = document.getElementById("performanceLegend");
+  if (legend) {
+    legend.replaceChildren();
+    for (const s of data.stages) {
+      const item = document.createElement("span"), dot = document.createElement("i");
+      dot.style.background = s.color;
+      item.append(dot);
+      const latest = [...data.points || []].reverse().slice(0, 2).find((p) => Number.isFinite(p.values?.[s.key]));
+      item.append(document.createTextNode(`${s.label} ${latest ? latest.values[s.key].toFixed(1) + "ms" : "\u672A\u8A08\u6E2C"}`));
+      legend.append(item);
+    }
+  }
+  const note = document.getElementById("performanceNote");
+  if (note) note.textContent = data.note + " \u672A\u8A08\u6E2C: " + data.unmeasured.join("\u30FB");
+}
+var lastData, lastSecond, lastDeviceOutput;
+var init_performance_ui = __esm({
+  "src/performance-ui.ts"() {
+    init_globals();
+    window.addEventListener("resize", () => {
+      if (lastData) drawPerformance(lastData, true);
+    });
+  }
+});
+
+// src/renderer.ts
+var renderer_exports = {};
+async function call(c, v) {
+  try {
+    state = await api.call(c, v);
+    $("settingsError").hidden = true;
+    render(state);
+    return true;
+  } catch (e) {
+    $("centralError").textContent = e.message;
+    $("pairStatus").textContent = e.message;
+    $("error").textContent = e.message;
+    $("settingsError").textContent = e.message;
+    $("settingsError").hidden = false;
+    return false;
+  }
+}
+function action(label, click) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = click;
+  return b;
+}
+function row(p) {
+  const e = document.createElement("div");
+  e.className = "row";
+  const desc = document.createElement("div");
+  desc.className = "desc";
+  const title = document.createElement("strong");
+  title.textContent = p.name;
+  const role = document.createElement("p");
+  role.className = "device-role";
+  role.textContent = deviceRole(p);
+  const sub = document.createElement("p");
+  sub.className = "muted";
+  sub.textContent = p.blocked ? "\u30D6\u30ED\u30C3\u30AF\u4E2D" : state?.activePeerId === p.id && state?.connected ? "\u25CF \u63A5\u7D9A\u4E2D" : p.client && p.incomingDisabled ? "\u3053\u306EPC\u3078\u306E\u63A5\u7D9A\u306F\u8A31\u53EF\u3057\u3066\u3044\u307E\u305B\u3093" : p.lan ? "\u25CF LAN \xB7 \u5F85\u6A5F\u4E2D" : state?.rendezvous?.online?.[p.id] ? "\u25CF \u30AA\u30F3\u30E9\u30A4\u30F3 \xB7 \u5F85\u6A5F\u4E2D" : "\u25CB \u30AA\u30D5\u30E9\u30A4\u30F3";
+  const info = document.createElement("details"), summary = document.createElement("summary"), id = document.createElement("p");
+  summary.textContent = "\u7AEF\u672B\u306E\u8B58\u5225\u60C5\u5831";
+  id.className = "mono";
+  id.textContent = p.id;
+  info.append(summary, id);
+  desc.append(title, role, sub, info);
+  e.append(desc);
+  const buttons = document.createElement("div");
+  buttons.className = "device-actions";
+  if (p.blocked) buttons.append(action("\u30D6\u30ED\u30C3\u30AF\u89E3\u9664", () => void call("block", { id: p.id, blocked: false })));
+  else {
+    if (p.server) {
+      const connected = state?.activePeerId === p.id && (state?.connected || state?.connecting);
+      const b = action(connected ? "\u63A5\u7D9A\u4E2D" : "\u63A5\u7D9A", () => void call("connect", p.id));
+      b.disabled = connected;
+      buttons.append(b);
+    }
+    if (p.client) buttons.append(action(p.incomingDisabled ? "\u63A5\u7D9A\u3092\u8A31\u53EF\u3059\u308B" : "\u63A5\u7D9A\u4E0D\u53EF\u306B\u3059\u308B", () => void call("peer-incoming", { id: p.id, allowed: !!p.incomingDisabled })));
+    buttons.append(action("\u30D6\u30ED\u30C3\u30AF", () => void call("block", { id: p.id, blocked: true })));
+  }
+  buttons.append(action("\u524A\u9664\u3059\u308B", () => {
+    if (window.confirm(p.name + "\u306E\u4FDD\u5B58\u3057\u305F\u9375\u3068\u3001\u3053\u306EPC\u306E\u767B\u9332\u3092\u524A\u9664\u3057\u307E\u3059\u304B\uFF1F \u518D\u767B\u9332\u306B\u306F\u63A5\u7D9AID\u3068\u30D1\u30B9\u30EF\u30FC\u30C9\u304C\u5FC5\u8981\u3067\u3059\u3002")) void call("peer-delete", p.id);
+  }));
+  e.append(buttons);
+  return e;
+}
+function approval(p) {
+  const row2 = document.createElement("div");
+  row2.className = "approval";
+  const text = document.createElement("p");
+  text.textContent = p.peer.name + "\nIP: " + p.observedIp + "\n\u30C7\u30D0\u30A4\u30B9ID: " + p.peer.id;
+  row2.append(text, action("\u8A31\u53EF\u3057\u3066\u8A18\u61B6", () => void call("central-approve", { approval: p.approval, allow: true })), action("\u62D2\u5426\u3057\u3066\u30D6\u30ED\u30C3\u30AF", () => void call("central-approve", { approval: p.approval, allow: false })));
+  return row2;
+}
+function audioSelect(id, items, selected) {
+  const el = $(id);
+  if (document.activeElement === el) return;
+  const key = JSON.stringify(items);
+  if (audioChoices.get(id) !== key) {
+    audioChoices.set(id, key);
+    el.replaceChildren(...items.map((d) => new Option(d.name, d.id)));
+  }
+  el.value = selected;
+}
+function renderAudioRouting(s) {
+  const a = s.audioRouting || {}, receiver = a.localReceiver === true, outputs = (a.localDevices || []).filter((d) => d.flow === "output");
+  $("captureDeviceField").hidden = !receiver;
+  $("microphoneInputField").hidden = receiver;
+  $("microphoneOutputField").hidden = !receiver;
+  $("microphoneEnabledField").hidden = receiver;
+  audioSelect("audioCaptureDevice", a.captureScope === "system" ? [{ id: "default", name: "Mac\u306E\u30B7\u30B9\u30C6\u30E0\u97F3\u58F0\u5168\u4F53" }] : [{ id: "default", name: "\u65E2\u5B9A\u306E\u518D\u751F\u30C7\u30D0\u30A4\u30B9" }, ...outputs, { id: "all", name: "\u3059\u3079\u3066\u306E\u51FA\u529B\uFF08\u65E7\u65B9\u5F0F\uFF09" }], a.captureDevice || "default");
+  audioSelect("microphoneInput", [{ id: "", name: "\u9001\u4FE1\u3057\u306A\u3044" }, ...(a.localDevices || []).filter((d) => d.flow === "input")], a.micInput || "");
+  audioSelect("microphoneOutput", [{ id: "default", name: "\u65E2\u5B9A\u306E\u518D\u751F\u30C7\u30D0\u30A4\u30B9" }, ...outputs], a.micOutput || "default");
+  $("audioCaptureDevice").disabled = !receiver || a.busy;
+  $("microphoneInput").disabled = receiver || a.busy;
+  $("microphoneOutput").disabled = !receiver || a.busy;
+  $("microphoneEnabled").disabled = !s.connected || !a.available || receiver || !a.micInput || a.busy;
+  $("microphoneEnabled").checked = !!a.micEnabled;
+  $("logCommunication").checked = !!s.logCommunication?.enabled;
+  $("audioRoutingStatus").textContent = a.error || (a.busy ? "\u97F3\u58F0\u8A2D\u5B9A\u3092\u66F4\u65B0\u3057\u3066\u3044\u307E\u3059" : a.micEnabled && !a.micReady ? "\u30DE\u30A4\u30AF\u306E\u8A31\u53EF\u30FB\u8D77\u52D5\u3092\u5F85\u3063\u3066\u3044\u307E\u3059" : a.micReceiving ? "\u30DE\u30A4\u30AF\u97F3\u58F0\u3092\u53D7\u4FE1\u4E2D" : s.logCommunication?.enabled && s.connected && !s.logCommunication.available ? "\u63A5\u7D9A\u5148\u3092\u66F4\u65B0\u3059\u308B\u3068\u30ED\u30B0\u3092\u9001\u4FE1\u3067\u304D\u307E\u3059" : "");
+}
+function render(s) {
+  state = s;
+  renderAudioRouting(s);
+  const knownCap = s.peerMetadata?.displays?.[0];
+  const cap = knownCap || { fps: 0, height: 0 };
+  $("codec").disabled = !s.connected || !s.capabilities?.codecSwitch;
+  if (document.activeElement !== $("codec")) $("codec").value = s.settings.codec || "hevc";
+  $("videoTransferMode").disabled = !s.connected || !s.capabilities?.presentationCredit;
+  if (document.activeElement !== $("videoTransferMode")) $("videoTransferMode").value = s.settings.videoTransferMode || "realtime";
+  $("avSync").disabled = !s.connected || !s.capabilities?.avSync;
+  $("fps").disabled = !s.connected || !knownCap;
+  $("height").disabled = !s.connected || !knownCap;
+  $("mute").disabled = !s.connected || !s.peerMetadata?.audioReady;
+  const ck = JSON.stringify(cap);
+  if (ck !== capabilityKey) {
+    capabilityKey = ck;
+    $("fps").replaceChildren(
+      ...[10, 20, 24, 30, 40, 60].filter((n) => n <= cap.fps).map((n) => new Option(String(n), String(n))),
+      new Option(knownCap ? "\u30DB\u30B9\u30C8 (" + cap.fps + "fps)" : "\u30DB\u30B9\u30C8", "0")
+    );
+    $("height").replaceChildren(
+      ...[144, 240, 360, 480, 720, 1080].filter((n) => n <= cap.height).map((n) => new Option(n + "p", String(n))),
+      new Option("\u30DB\u30B9\u30C8", "0")
+    );
+  }
+  $("error").textContent = s.warning || "";
+  if (document.activeElement !== $("name")) $("name").value = s.device.name;
+  $("selfid").textContent = "\u6C38\u7D9AID " + s.device.id;
+  $("status").textContent = s.connected ? "UDP\u63A5\u7D9A\u4E2D" : s.connecting ? "\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059" : s.reconnecting ? "\u518D\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u3044\u307E\u3059" : "\u5F85\u6A5F\u4E2D";
+  $("central").textContent = s.central;
+  const r = s.rendezvous || {};
+  $("connectionCode").value = r.code || "";
+  $("copyConnectionId").disabled = !r.code;
+  $("shareStatus").textContent = r.hostConfigured ? "\u30D1\u30B9\u30EF\u30FC\u30C9\u8A2D\u5B9A\u6E08\u307F" : "\u65B0\u898F\u63A5\u7D9A\u7528\u30D1\u30B9\u30EF\u30FC\u30C9\u306F\u672A\u8A2D\u5B9A";
+  $("registerHost").textContent = "\u30D1\u30B9\u30EF\u30FC\u30C9\u3092\u4FDD\u5B58";
+  $("hostPassword").placeholder = r.hostConfigured ? "\u5909\u66F4\u3059\u308B\u5834\u5408\u3060\u3051\u5165\u529B" : "\u3053\u3053\u3067\u6C7A\u3081\u308B\u30D1\u30B9\u30EF\u30FC\u30C9\uFF088\u6587\u5B57\u4EE5\u4E0A\uFF09";
+  $("passwordChangeNote").hidden = !r.hostConfigured;
+  if (document.activeElement !== $("centralUrl")) $("centralUrl").value = r.url || "";
+  $("connectionIdFormat").textContent = `${suggestedPrefix(s.device.name)}-\u81EA\u52D5\u306E5\u6841\u3002\u672B\u5C3E\u306F\u8D77\u52D5\u30FB\u518D\u63A5\u7D9A\u6642\u306B\u30B5\u30FC\u30D0\u30FC\u304C\u5272\u308A\u5F53\u3066\u307E\u3059\u3002`;
+  $("localCertificate").checked = !!r.localTestCertificate;
+  $("hostSetup").hidden = !s.host;
+  $("clientOnly").hidden = !!s.host || s.clientDescription === "";
+  if (s.clientDescription !== void 0) $("clientOnly").textContent = s.clientDescription;
+  $("registerHost").disabled = !r.connected || r.authBusy;
+  $("pairDevice").disabled = !r.connected || r.authBusy;
+  $("centralError").textContent = r.error || "";
+  if (r.authBusy) $("pairStatus").textContent = r.diagnostic?.stage === "approval-pending" ? "\u63A5\u7D9A\u5148\u306ERemote Display\u3067\u63A5\u7D9A\u3092\u8A31\u53EF\u3057\u3066\u304F\u3060\u3055\u3044\uFF08\u627F\u8A8D\u5F85\u3061\uFF09" : "\u63A5\u7D9A\u60C5\u5831\u3092\u7167\u5408\u3057\u3066\u3044\u307E\u3059";
+  const key = JSON.stringify([s.peers, s.activePeerId, s.connected, s.connecting, r.online, r.approvals]);
+  if (key !== peersKey) {
+    peersKey = key;
+    const nodes = [];
+    if (r.approvals?.length) {
+      const label = document.createElement("h3");
+      label.textContent = "\u627F\u8A8D\u8981\u6C42";
+      nodes.push(label, ...r.approvals.map(approval));
+    }
+    for (const group of deviceGroups(s.peers)) {
+      const label = document.createElement("h3");
+      label.textContent = group.title;
+      nodes.push(label, ...group.peers.map(row));
+    }
+    $("devices").replaceChildren(...nodes);
+  }
+  $("authFailures").hidden = !r.failures;
+  $("authFailures").textContent = "\u8A8D\u8A3C\u306B\u5931\u6557\u3057\u305F\u8A66\u884C: " + (r.failures || 0) + " \u4EF6";
+  $("empty").hidden = s.peers.length > 0 || r.approvals?.length > 0;
+  $("disconnect").disabled = !(s.connected || s.connecting || s.reconnecting);
+  $("refresh").disabled = !s.connected;
+  $("fullscreen").checked = s.viewerFullscreen === true;
+  for (const k of ["auto", "mouseIn", "keyboardIn", "mute", "avSync", "shortcutNoThrough", "performance", "performanceDeviceOutput"])
+    $(k).checked = s.settings[k];
+  if (document.activeElement !== $("manual")) $("manual").value = caps.indexOf(s.settings.manual);
+  $("manualLabel").textContent = s.settings.manual ? s.settings.manual + " Mbps" : "OFF";
+  if (document.activeElement !== $("fps")) $("fps").value = s.settings.fps;
+  if (document.activeElement !== $("height")) $("height").value = s.settings.height;
+  for (const [id, reason] of Object.entries(s.uiUnavailable || {})) {
+    const field = $(id);
+    if (!field) continue;
+    field.disabled = true;
+    field.title = String(reason);
+    field.setAttribute("aria-description", String(reason));
+    const label = field.closest?.("label");
+    if (label) {
+      label.classList.add("unavailable");
+      label.title = String(reason);
+    }
+  }
+  if (s.codecSupport) for (const option of $("codec").options) {
+    option.disabled = s.codecSupport[option.value] === false;
+    option.title = option.disabled ? "\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059" : "";
+  }
+  drawPerformance(s.performance);
+  if (s.stats)
+    $("metrics").textContent = `${s.stats.transport} \xB7 RTT ${s.stats.rttMs.toFixed(1)} ms \xB7 \u8EE2\u9001 ${s.stats.transferMs.toFixed(1)} ms
+\u53D7\u4FE1 ${s.stats.framesReceived} frames \xB7 FEC\u5FA9\u65E7 ${s.stats.fec} \xB7 \u4FEE\u5FA9 ${s.stats.repairs}` + (s.peerMetadata?.encoderMode === "cpu" || s.peerMetadata?.encoderAdaptiveHeight ? `
+\u4F4E\u5E2F\u57DF\u5411\u3051\u914D\u4FE1\u4E2D\uFF08${s.peerMetadata.encoderEffectiveHeight}p / \u6700\u5927${s.peerMetadata.encoderEffectiveFps}fps\uFF09` : ``);
+}
+function show() {
+  if (!state) return;
+  if (!$("dialog").open) {
+    $("dialog").showModal();
+    call("settings-open", { source: viewerSettings ? "viewer" : "main" });
+  }
+}
+async function saveName(field) {
+  if (savingName) return;
+  savingName = true;
+  $("nameMessage").textContent = "";
+  try {
+    const next = await api.call("name", field.value);
+    field.value = next.device.name;
+    render(next);
+    $("nameMessage").textContent = "\u5909\u66F4\u3057\u307E\u3057\u305F";
+  } catch (e) {
+    $("nameMessage").textContent = e.message;
+  } finally {
+    savingName = false;
+  }
+}
+function passwordStatus(message2, error = false) {
+  $("passwordStatus").textContent = message2;
+  $("passwordStatus").classList.toggle("error-text", error);
+}
+var nativeBridge, api, $, caps, viewerSettings, state, peersKey, capabilityKey, audioChoices, savingName;
+var init_renderer = __esm({
+  "src/renderer.ts"() {
+    init_globals();
+    init_device_list();
+    init_device_name();
+    init_performance_ui();
+    nativeBridge = window.webkit?.messageHandlers?.settings;
+    if (nativeBridge) {
+      let sequence = 0;
+      const waiting = /* @__PURE__ */ new Map();
+      let onState = () => {
+      };
+      window.__rdState = (s) => onState(s);
+      window.__rdResponse = (id, s, error) => {
+        const p = waiting.get(id);
+        if (!p) return;
+        waiting.delete(id);
+        clearTimeout(p.timer);
+        error ? p.reject(Error(error)) : p.resolve(s);
+      };
+      window.remoteDisplay = { call: (command, value) => new Promise((resolve, reject) => {
+        const id = ++sequence;
+        const timer = setTimeout(() => {
+          waiting.delete(id);
+          reject(Error("\u8A2D\u5B9A\u3092\u66F4\u65B0\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F"));
+        }, 5e3);
+        waiting.set(id, { resolve, reject, timer });
+        nativeBridge.postMessage({ id, command, value: value ?? null });
+      }), onState: (f) => onState = f, onSettings: () => {
+      } };
+    }
+    api = window.remoteDisplay;
+    $ = (id) => document.getElementById(id);
+    caps = [1, 5, 10, 20, 50, 100, 200, 500, 0];
+    viewerSettings = new URLSearchParams(location.search).get("mode") === "viewer-settings";
+    peersKey = "";
+    capabilityKey = "";
+    audioChoices = /* @__PURE__ */ new Map();
+    for (const n of [10, 20, 24, 30, 40, 60])
+      $("fps").add(new Option(String(n), String(n)));
+    for (const n of [144, 240, 360, 480, 720, 1080, 0])
+      $("height").add(new Option(n ? n + "p" : "\u30DB\u30B9\u30C8", String(n)));
+    $("settings").onclick = show;
+    api.onSettings(show);
+    if (viewerSettings) {
+      document.title = "\u753B\u9762 1 \u306E\u8A2D\u5B9A \u2014 Remote Display";
+      document.body.classList.add("viewer-settings");
+      $("dialog").show();
+      $("dialog").querySelector("h2").textContent = "\u753B\u9762 1 \u306E\u914D\u4FE1\u8A2D\u5B9A";
+    }
+    $("close").onclick = () => {
+      $("dialog").close();
+      call("settings-close");
+    };
+    $("dialog").addEventListener("cancel", () => call("settings-close"));
+    if (!viewerSettings) $("dialog").addEventListener("pointerdown", (e) => {
+      const dialog = $("dialog"), r = dialog.getBoundingClientRect();
+      if (dialog.open && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) {
+        dialog.close();
+        void call("settings-close");
+      }
+    });
+    savingName = false;
+    $("name").onkeydown = (event) => commitNameOnEnter(event, () => void saveName($("name")));
+    for (const k of ["auto", "mouseIn", "keyboardIn", "mute", "avSync", "shortcutNoThrough", "performance", "performanceDeviceOutput"])
+      $(k).onchange = () => call("settings", { [k]: $(k).checked });
+    $("videoTransferMode").onchange = () => call("settings", { videoTransferMode: $("videoTransferMode").value });
+    $("codec").onchange = () => call("settings", { codec: $("codec").value });
+    for (const k of ["fps", "height"])
+      $(k).onchange = () => call("settings", { [k]: Number($(k).value) });
+    $("manual").oninput = () => $("manualLabel").textContent = caps[$("manual").value] ? caps[$("manual").value] + " Mbps" : "OFF";
+    $("manual").onchange = () => call("settings", { manual: caps[$("manual").value] });
+    $("fullscreen").onchange = () => call("fullscreen", $("fullscreen").checked);
+    $("refresh").onclick = () => call("refresh");
+    $("disconnect").onclick = () => call("disconnect");
+    api.onState(render);
+    if (!viewerSettings) call("state");
+    if (viewerSettings) document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") call("settings-close");
+    });
+    $("centralConnect").onclick = () => call("central-config", { url: $("centralUrl").value.trim(), localTestCertificate: $("localCertificate").checked });
+    $("centralDisable").onclick = () => call("central-disable");
+    $("addDevice").onclick = () => {
+      const form = $("newDevice");
+      form.hidden = !form.hidden;
+      $("addDevice").textContent = form.hidden ? "\u30C7\u30D0\u30A4\u30B9\u3092\u8FFD\u52A0" : "\u8FFD\u52A0\u3092\u9589\u3058\u308B";
+      if (!form.hidden) $("targetId").focus();
+    };
+    $("pairDevice").onclick = async () => {
+      const target = $("targetId").value.trim(), password = $("targetPassword").value;
+      $("targetPassword").value = "";
+      $("pairStatus").textContent = "";
+      if (await call("central-pair", { target, password })) $("pairStatus").textContent = "\u63A5\u7D9A\u3092\u958B\u59CB\u3057\u307E\u3057\u305F";
+    };
+    $("copyConnectionId").onclick = () => call("copy-connection-id");
+    $("registerHost").onclick = async () => {
+      const password = $("hostPassword").value;
+      $("hostPassword").value = "";
+      if (!password) {
+        passwordStatus("\u65B0\u898F\u63A5\u7D9A\u7528\u30D1\u30B9\u30EF\u30FC\u30C9\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044", true);
+        return;
+      }
+      passwordStatus("\u4FDD\u5B58\u3057\u3066\u3044\u307E\u3059");
+      if (await call("central-register", { password })) {
+        passwordStatus("\u4FDD\u5B58\u3057\u307E\u3057\u305F\u3002\u767B\u9332\u6E08\u307F\u30C7\u30D0\u30A4\u30B9\u306F\u305D\u306E\u307E\u307E\u4F7F\u3048\u307E\u3059\u3002");
+      } else {
+        passwordStatus($("error").textContent, true);
+      }
+    };
+    window.addEventListener("focus", () => {
+      if (!viewerSettings && state && !state.nameRequired) void call("central-refresh");
+    });
+    if (viewerSettings) {
+      window.__rdSettingsVisible = (open) => {
+        const dialog = $("dialog");
+        if (open && !dialog.open) dialog.show();
+        else if (!open && dialog.open) dialog.close();
+      };
+      document.addEventListener("pointerdown", (e) => {
+        const dialog = $("dialog"), r = dialog.getBoundingClientRect();
+        if (dialog.open && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) {
+          e.preventDefault();
+          void call("settings-close");
+        }
+      });
+    }
+    if (!viewerSettings) api.onHide?.(() => {
+      if ($("dialog").open) $("dialog").close();
+    });
+    $("audioCaptureDevice").onchange = () => call("audio-routing", { field: "captureDevice", value: $("audioCaptureDevice").value });
+    $("microphoneInput").onchange = () => call("audio-routing", { field: "micInput", value: $("microphoneInput").value });
+    $("microphoneOutput").onchange = () => call("audio-routing", { field: "micOutput", value: $("microphoneOutput").value });
+    $("microphoneEnabled").onchange = () => call("audio-routing", { field: "micEnabled", value: $("microphoneEnabled").checked });
+    $("logCommunication").onchange = () => call("log-communication", $("logCommunication").checked);
+    $("audioDevicesRefresh").onclick = () => call("audio-routing", { field: "refresh" });
+    for (const button of document.querySelectorAll("[data-settings-tab]")) {
+      button.onclick = () => {
+        for (const tab of document.querySelectorAll("[data-settings-tab]")) tab.setAttribute("aria-selected", String(tab === button));
+        for (const page of document.querySelectorAll("[data-settings-page]")) page.hidden = page.dataset.settingsPage !== button.dataset.settingsTab;
+      };
+      button.onkeydown = (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const tabs = [...document.querySelectorAll("[data-settings-tab]")], next = tabs[(tabs.indexOf(button) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        next.click();
+        next.focus();
+      };
+    }
+  }
+});
+
 // node_modules/events/events.js
 var require_events = __commonJS({
   "node_modules/events/events.js"(exports, module2) {
@@ -1864,8 +2370,8 @@ var require_events = __commonJS({
         return Object.getOwnPropertyNames(target);
       };
     }
-    function ProcessEmitWarning(warning) {
-      if (console && console.warn) console.warn(warning);
+    function ProcessEmitWarning(warning2) {
+      if (console && console.warn) console.warn(warning2);
     }
     var NumberIsNaN = Number.isNaN || function NumberIsNaN2(value) {
       return value !== value;
@@ -2013,10 +2519,10 @@ var require_events = __commonJS({
       }
     }
     function _onceWrap(target, type, listener) {
-      var state = { fired: false, wrapFn: void 0, target, type, listener };
-      var wrapped = onceWrapper.bind(state);
+      var state2 = { fired: false, wrapFn: void 0, target, type, listener };
+      var wrapped = onceWrapper.bind(state2);
       wrapped.listener = listener;
-      state.wrapFn = wrapped;
+      state2.wrapFn = wrapped;
       return wrapped;
     }
     EventEmitter4.prototype.once = function once2(type, listener) {
@@ -3642,6 +4148,82 @@ var require_opusscript = __commonJS({
 // src/browser/client.ts
 init_globals();
 
+// src/browser/ui.ts
+init_globals();
+var browserUnavailable = {
+  mouseIn: "\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306F\u751F\u306E\u30DE\u30A6\u30B9\u5165\u529B\u3092\u30AD\u30E3\u30D7\u30C1\u30E3\u3067\u304D\u307E\u305B\u3093",
+  keyboardIn: "\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306FOS\u306E\u4E88\u7D04\u30AD\u30FC\u3092\u30AD\u30E3\u30D7\u30C1\u30E3\u3067\u304D\u307E\u305B\u3093",
+  microphoneInput: "\u30DE\u30A4\u30AF\u9001\u4FE1\u306F\u6E96\u5099\u4E2D\u3067\u3059",
+  microphoneEnabled: "\u30DE\u30A4\u30AF\u9001\u4FE1\u306F\u6E96\u5099\u4E2D\u3067\u3059",
+  audioDevicesRefresh: "\u30DE\u30A4\u30AF\u9001\u4FE1\u306F\u6E96\u5099\u4E2D\u3067\u3059",
+  performance: "\u6620\u50CF\u4E0A\u306E\u30D1\u30D5\u30A9\u30FC\u30DE\u30F3\u30B9\u8868\u793A\u306F\u6E96\u5099\u4E2D\u3067\u3059",
+  performanceDeviceOutput: "\u9045\u5EF6\u30B0\u30E9\u30D5\u306F\u6E96\u5099\u4E2D\u3067\u3059",
+  logCommunication: "\u30ED\u30B0\u901A\u4FE1\u306F\u6E96\u5099\u4E2D\u3067\u3059"
+};
+function browserUiState(value) {
+  const session = value.session, metadata = session?.peerMetadata || {};
+  return {
+    device: { id: value.device?.id || "", name: value.device?.name || "Web\u30AF\u30E9\u30A4\u30A2\u30F3\u30C8" },
+    host: false,
+    clientDescription: "",
+    connected: !!session?.ready,
+    connecting: !!value.connecting,
+    reconnecting: !!value.reconnecting,
+    activePeerId: session?.grant.peer.id,
+    viewerFullscreen: !!value.fullscreen,
+    warning: value.warning || "",
+    central: value.message || "",
+    peers: Object.values(value.peers || {}).map((p) => ({ id: p.id, name: p.name, server: true, client: false, blocked: !!p.blocked })),
+    settings: { ...value.settings, mouseIn: false, keyboardIn: false, performance: false, performanceDeviceOutput: false },
+    rendezvous: {
+      connected: !!value.authorityReady,
+      url: value.authorityUrl,
+      authBusy: !!value.connecting,
+      online: value.online || {},
+      approvals: [],
+      diagnostic: { stage: value.approvalPending ? "approval-pending" : "" }
+    },
+    peerMetadata: metadata,
+    capabilities: {
+      codecSwitch: !!session?.ready && !!session?.peerCodec,
+      presentationCredit: !!session?.ready && !!session?.peerPresentation,
+      avSync: true
+    },
+    codecSupport: value.codecSupport,
+    audioRouting: { localReceiver: false, available: false, localDevices: [], remoteDevices: [], micInput: "", micEnabled: false },
+    logCommunication: { enabled: false, available: false },
+    uiUnavailable: browserUnavailable,
+    stats: session ? { ...session.stat, transport: session.stat.route || "UDP\u63A5\u7D9A\u4E2D", repairs: session.stat.repairs || 0 } : void 0
+  };
+}
+async function mountBrowserUi(handlers) {
+  let changed = () => {
+  }, settings2 = () => {
+  };
+  const api2 = {
+    async call(command, value) {
+      await handlers.call(command, value);
+      return handlers.state();
+    },
+    onState(callback) {
+      changed = callback;
+    },
+    onSettings(callback) {
+      settings2 = callback;
+    }
+  };
+  window.remoteDisplay = api2;
+  await Promise.resolve().then(() => (init_renderer(), renderer_exports));
+  document.getElementById("connectionSetup").parentElement.hidden = true;
+  document.getElementById("clientOnly").textContent = "";
+  document.getElementById("appContent").removeAttribute("inert");
+  return { update() {
+    changed(handlers.state());
+  }, settings() {
+    settings2();
+  } };
+}
+
 // src/browser/audio-clock.ts
 init_globals();
 function audioRenderBase(stamp, wallMs, monoMs, baseLatencySeconds, outputLatencySeconds) {
@@ -4286,10 +4868,10 @@ function abytes(value, length, title = "") {
   const bytes = isBytes(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message2 = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
-    throw new TypeError(message);
-  throw new RangeError(message);
+    throw new TypeError(message2);
+  throw new RangeError(message2);
 }
 var aobject = (value, label) => {
   if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -4498,11 +5080,11 @@ var HashMD = class {
     const oview = out === buffer ? view : createView(out);
     const len = this.outputLen;
     const outLen = len / 4;
-    const state = this.get();
-    if (len % 4 || outLen > state.length)
+    const state2 = this.get();
+    if (len % 4 || outLen > state2.length)
       throw new Error("invalid outputLen");
     for (let i = 0; i < outLen; i++)
-      oview.setUint32(4 * i, state[i], isLE);
+      oview.setUint32(4 * i, state2[i], isLE);
   }
   digest() {
     const { buffer, outputLen } = this;
@@ -6451,9 +7033,9 @@ function createDevice(name) {
 function signed(d, body) {
   return { body, signature: import_buffer3.Buffer.from(ed25519.sign(utf8.encode(JSON.stringify(body)), raw(d.privateKey, "PRIVATE KEY", pkcs8))).toString("base64") };
 }
-function checked(message, key) {
-  if (!message?.body || typeof message.signature !== "string" || !ed25519.verify(import_buffer3.Buffer.from(message.signature, "base64"), utf8.encode(JSON.stringify(message.body)), raw(key, "PUBLIC KEY", spki), { zip215: false })) throw Error("signature-invalid");
-  return message.body;
+function checked(message2, key) {
+  if (!message2?.body || typeof message2.signature !== "string" || !ed25519.verify(import_buffer3.Buffer.from(message2.signature, "base64"), utf8.encode(JSON.stringify(message2.body)), raw(key, "PUBLIC KEY", spki), { zip215: false })) throw Error("signature-invalid");
+  return message2.body;
 }
 var nonce = () => import_buffer3.Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -8145,10 +8727,10 @@ var EscapeSequence = class {
 var buildVersion = new URL(import.meta.url).searchParams.get("v") || "development";
 var asset = (name) => "./" + name + "?v=" + encodeURIComponent(buildVersion);
 var recentEvents = [];
-var $ = (id) => document.getElementById(id);
-var canvas = $("video");
+var $2 = (id) => document.getElementById(id);
+var canvas = $2("video");
 var ctx = canvas.getContext("2d", { alpha: false });
-var options = $("options");
+var options = $2("dialog");
 var device;
 var central;
 var active;
@@ -8162,8 +8744,20 @@ var retry;
 var authorityRetry;
 var authorityAttempt = 0;
 var retryAttempt = 0;
+var surface;
+var message = "\u6E96\u5099\u3057\u3066\u3044\u307E\u3059";
+var warning = "";
+var approvalPending = false;
+var fullscreenWanted = false;
+var refreshingKnown = false;
+var lastKnownRefresh = 0;
+var online = {};
+var codecSupport = {};
+var notify = () => surface?.update();
 var status = (s) => {
-  $("status").textContent = s;
+  message = s;
+  if (!surface) $2("central").textContent = s;
+  notify();
 };
 async function openDb() {
   database = await new Promise((r, j) => {
@@ -8185,76 +8779,44 @@ function stored(key, value) {
   });
 }
 function list() {
-  const d = $("saved");
-  d.replaceChildren();
-  for (const p of Object.values(peers)) {
-    const b = document.createElement("button");
-    b.textContent = p.name || p.id.slice(0, 10);
-    b.onclick = () => void connectSaved(p).catch(fault);
-    d.append(b);
-  }
-  if (!d.children.length) d.textContent = "\u307E\u3060\u63A5\u7D9A\u76F8\u624B\u304C\u3042\u308A\u307E\u305B\u3093\u3002";
+  notify();
 }
 var fault = (e) => {
+  warning = "\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002" + String(e?.message || e);
   status("\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002" + String(e?.message || e));
   console.error(e?.message || e);
 };
 var settings = { auto: true, manual: 0, codec: "h264", fps: 60, height: 0, mouseIn: false, keyboardIn: false, mute: false, avSync: false, shortcutNoThrough: false, videoTransferMode: "realtime" };
-function settingOptions(id, items) {
-  $(id).replaceChildren(...items.map(([value, text]) => {
-    const o = document.createElement("option");
-    o.value = String(value);
-    o.textContent = text;
-    return o;
-  }));
-  $(id).value = String(settings[id]);
-}
-settingOptions("manual", MANUAL.map((x) => [x, x ? x + " Mbps" : "OFF"]));
-settingOptions("fps", [[0, "\u30DB\u30B9\u30C8"], ...FPS.map((x) => [x, x + " fps"])]);
-settingOptions("height", [[0, "\u30DB\u30B9\u30C8"], ...HEIGHTS.map((x) => [x, x + "p"])]);
 function updateChoices(displays) {
-  const d = displays?.[0];
-  if (!d) return;
-  settingOptions("fps", [[0, "\u30DB\u30B9\u30C8"], ...FPS.filter((n) => n <= d.fps).map((x) => [x, x + " fps"])]);
-  settingOptions("height", [[0, "\u30DB\u30B9\u30C8"], ...HEIGHTS.filter((n) => n <= d.height).map((x) => [x, x + "p"])]);
+  if (active) active.peerMetadata = { ...active.peerMetadata, displays };
+  notify();
 }
-for (const key of Object.keys(settings)) {
-  const el = $(key);
-  if (!el) continue;
-  el.addEventListener("change", () => {
-    settings[key] = el.type === "checkbox" ? el.checked : ["manual", "fps", "height"].includes(key) ? Number(el.value) : el.value;
-    void stored("settings", settings);
-    active?.applySettings();
-  });
+function showVideo(show2 = true) {
+  const visible = show2 && !!active?.ready;
+  $2("stage").hidden = !visible;
+  document.body.classList.toggle("browser-viewing", visible);
+  $2("returnToVideo").hidden = !active?.ready || visible;
+  if (visible) canvas.focus();
 }
 function showSettings() {
-  active?.release();
-  options.showModal();
+  surface?.settings();
 }
-function closeSettings() {
-  options.close();
-  canvas.focus();
-  active?.health();
-}
-$("settings").onclick = $("viewSettings").onclick = showSettings;
-$("closeOptions").onclick = closeSettings;
-options.onclick = (e) => {
-  const r = options.getBoundingClientRect();
-  if (e.target === options && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeSettings();
-};
-options.addEventListener("close", () => active?.health());
-$("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("stage").requestFullscreen();
 document.addEventListener("fullscreenchange", () => {
-  $("fullscreen").textContent = document.fullscreenElement ? "\u30A6\u30A3\u30F3\u30C9\u30A6\u306B\u623B\u3059" : "\u30D5\u30EB\u30B9\u30AF\u30EA\u30FC\u30F3";
-  void stored("fullscreen", !!document.fullscreenElement);
+  fullscreenWanted = !!document.fullscreenElement;
+  void stored("fullscreen", fullscreenWanted);
+  notify();
 });
-$("refresh").onclick = () => active?.send({ kind: "idr", reason: "user-refresh" });
-$("leave").onclick = () => {
-  desiredPeer = void 0;
-  clearTimeout(retry);
-  active?.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
+function restoreFullscreen() {
+  if (fullscreenWanted && !document.fullscreenElement && navigator.userActivation?.isActive) void $2("appContent").requestFullscreen().catch(() => {
+  });
+}
+$2("deviceList").onclick = () => {
+  active?.release();
+  showVideo(false);
 };
-$("audioResume").onclick = () => void active?.resumeAudio().catch(() => status("\u30D6\u30E9\u30A6\u30B6\u30FC\u306E\u97F3\u58F0\u8A31\u53EF\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044"));
+$2("returnToVideo").onclick = () => showVideo();
+$2("viewSettings").onclick = showSettings;
+$2("audioResume").onclick = () => void active?.resumeAudio().catch(() => status("\u30D6\u30E9\u30A6\u30B6\u30FC\u306E\u97F3\u58F0\u8A31\u53EF\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044"));
 var BrowserSession = class {
   constructor(grant) {
     this.grant = grant;
@@ -8309,6 +8871,9 @@ var BrowserSession = class {
     };
   }
   grant;
+  peerMetadata = {};
+  peerCodec = false;
+  peerPresentation = false;
   pc;
   control;
   media;
@@ -8370,7 +8935,7 @@ var BrowserSession = class {
     this.timer = setInterval(() => this.tick(), 20);
     this.drawTimer = setInterval(() => this.draw(), 2);
     this.audioContext.onstatechange = () => {
-      $("audioResume").style.display = this.audioContext.state === "running" ? "none" : "block";
+      $2("audioResume").hidden = this.audioContext.state === "running";
       this.node.port.postMessage({ reset: true });
       if (this.audioContext.state === "running") this.playback?.catchup(Date.now());
     };
@@ -8431,12 +8996,14 @@ var BrowserSession = class {
       if (m.session !== this.session || m.from !== this.grant.peer.id) throw Error("hello-binding");
       if (this.ready) return;
       this.ready = true;
+      this.peerCodec = m.codecVersion === 1;
+      this.peerPresentation = m.presentationCreditVersion === 1;
       retryAttempt = 0;
+      warning = "";
+      approvalPending = false;
       this.applySettings();
       this.send({ kind: "metadata", value: { mediaReady: true, performanceRequest: true, deviceName: device.name } });
-      $("home").style.display = "none";
-      $("stage").style.display = "block";
-      canvas.focus();
+      showVideo();
       status("\u63A5\u7D9A\u3057\u307E\u3057\u305F");
       return;
     }
@@ -8456,8 +9023,13 @@ var BrowserSession = class {
       this.send({ kind: "input-lease-ack", epoch: this.epoch });
       this.health();
     } else if (m.kind === "metadata") {
+      this.peerMetadata = { ...this.peerMetadata, ...m.value };
       if (m.value?.displays) updateChoices(m.value.displays);
-      if (m.value?.error) status(m.value.error);
+      if (m.value?.error) {
+        warning = String(m.value.error);
+        status(warning);
+      }
+      notify();
     } else if (m.kind === "bye") this.close("\u63A5\u7D9A\u5148\u304B\u3089\u5207\u65AD\u3055\u308C\u307E\u3057\u305F", true);
   }
   applySettings() {
@@ -8505,9 +9077,7 @@ var BrowserSession = class {
     if (audio && this.clock.state().known && this.audioContext.state === "running") this.node.port.postMessage({ timeline: this.clock.state().localMinusRemoteMs + audio.budgetMs + 12.5 + (this.audioContext.baseLatency || 0) * 1e3, rate: audio.playbackRate || 1, preserve: audio.playbackRate > 1.0011 || audio.playbackRate < 0.9989 });
     if (Date.now() - (this.stat.updated || 0) > 1e3) {
       this.stat.updated = Date.now();
-      $("stats").textContent = `${this.stat.route || "\u63A5\u7D9A\u4E2D"} \xB7 RTT ${this.stat.rttMs.toFixed(1)} ms
-\u53D7\u4FE1 ${this.stat.framesReceived} \xB7 \u8868\u793A ${this.stat.drawn} \xB7 \u9593\u5F15\u304D ${this.stat.dropped}
-\u97F3\u58F0PCM ${Number(this.nativeAudio.queuedMs || 0).toFixed(1)} ms \xB7 \u4E0D\u8DB3 ${this.nativeAudio.underflows || 0}`;
+      notify();
     }
   }
   frame(f) {
@@ -8664,12 +9234,12 @@ var BrowserSession = class {
   }
   async resumeAudio() {
     if (!this.audioContext) return;
-    $("audioResume").style.display = "block";
+    $2("audioResume").hidden = false;
     if (this.audioContext.state !== "running") {
       await this.audioContext.resume();
       if (this.closed) return;
     }
-    $("audioResume").style.display = this.audioContext.state === "running" ? "none" : "block";
+    $2("audioResume").hidden = this.audioContext.state === "running";
   }
   close(reason, reconnect = false) {
     if (this.closed) return;
@@ -8687,8 +9257,8 @@ var BrowserSession = class {
     this.pc.close();
     this.resetVideo();
     if (active === this) active = void 0;
-    $("stage").style.display = "none";
-    $("home").style.display = "block";
+    showVideo(false);
+    options.close();
     status(reason);
     if (reconnect) scheduleReconnect();
     else desiredPeer = void 0;
@@ -8698,7 +9268,7 @@ async function useGrant(grant) {
   active?.close("\u63A5\u7D9A\u3092\u5909\u66F4\u3057\u307E\u3057\u305F");
   const peer = grant.peer;
   if (peer.id !== idOf(peer.publicKey) || peers[peer.id] && peers[peer.id].publicKey !== peer.publicKey) throw Error("saved-peer-key-mismatch");
-  peers[peer.id] = { id: peer.id, name: peer.name, publicKey: peer.publicKey };
+  peers[peer.id] = { id: peer.id, name: peer.name, publicKey: peer.publicKey, server: true, blocked: false };
   await stored("peers", peers);
   list();
   desiredPeer = peers[peer.id];
@@ -8711,6 +9281,8 @@ async function useGrant(grant) {
   }
 }
 async function connectSaved(peer) {
+  if (!peer || peer.blocked) throw Error("\u63A5\u7D9A\u3067\u304D\u306A\u3044\u30C7\u30D0\u30A4\u30B9\u3067\u3059");
+  restoreFullscreen();
   if (connecting || !authorityReady) throw Error("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u306E\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u304F\u3060\u3055\u3044");
   connecting = true;
   desiredPeer = peer;
@@ -8719,6 +9291,7 @@ async function connectSaved(peer) {
     await useGrant(await central.resume(peer.id, peer.publicKey));
   } finally {
     connecting = false;
+    notify();
   }
 }
 function scheduleReconnect() {
@@ -8742,7 +9315,10 @@ async function openAuthority() {
     fault(e);
   }));
   client2.on("diagnostic", (m) => {
-    if (m.stage === "approval-pending") status("\u63A5\u7D9A\u5148\u3067\u627F\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
+    if (m.stage === "approval-pending") {
+      approvalPending = true;
+      status("\u63A5\u7D9A\u5148\u3067\u627F\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
+    }
   });
   client2.on("fault", fault);
   client2.on("offline", () => {
@@ -8761,6 +9337,7 @@ async function openAuthority() {
     if (central !== client2) return;
     authorityReady = true;
     authorityAttempt = 0;
+    void refreshKnown();
     if (!active) status("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306B\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
     if (desiredPeer && !active) scheduleReconnect();
   } catch (e) {
@@ -8770,39 +9347,137 @@ async function openAuthority() {
     }
   }
 }
-$("pair").onsubmit = async (e) => {
-  e.preventDefault();
-  if (connecting || !authorityReady) {
-    status("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u306E\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u304F\u3060\u3055\u3044");
+function uiState() {
+  return browserUiState({ device, peers, settings, session: active, authorityReady, authorityUrl: defaultAuthority.url, connecting, reconnecting: !!retry, fullscreen: !!document.fullscreenElement, warning, message, approvalPending, online, codecSupport });
+}
+async function refreshKnown() {
+  if (!authorityReady || refreshingKnown || Date.now() - lastKnownRefresh < 5e3) return;
+  refreshingKnown = true;
+  lastKnownRefresh = Date.now();
+  try {
+    for (const p of Object.values(peers).filter((p2) => !p2.blocked).slice(0, 32)) {
+      try {
+        const r = await central.send({ op: "known-status", target: p.id, expectedKey: p.publicKey });
+        online[p.id] = r.op === "known-online";
+      } catch {
+        online[p.id] = false;
+        break;
+      }
+    }
+  } finally {
+    refreshingKnown = false;
+    notify();
+  }
+}
+async function uiCall(command, value) {
+  if (command === "state") return;
+  if (command === "settings-open") {
+    active?.release();
     return;
   }
-  connecting = true;
-  const password = $("password").value;
-  try {
-    status("\u63A5\u7D9A\u5148\u306E\u627F\u8A8D\u3092\u5F85\u3063\u3066\u3044\u307E\u3059");
-    await useGrant(await central.pair($("target").value.trim(), password));
-  } catch (e2) {
-    fault(e2);
-  } finally {
-    $("password").value = "";
-    connecting = false;
+  if (command === "settings-close") {
+    options.close();
+    if (!$2("stage").hidden) canvas.focus();
+    active?.health();
+    return;
   }
-};
-$("name").onkeydown = async (e) => {
-  if (e.key === "Enter") {
-    const name = $("name").value.trim().slice(0, 80);
-    if (!name) return;
-    if (connecting) {
-      status("\u63A5\u7D9A\u51E6\u7406\u304C\u7D42\u308F\u3063\u3066\u304B\u3089\u540D\u524D\u3092\u5909\u66F4\u3057\u3066\u304F\u3060\u3055\u3044");
-      return;
+  if (command === "central-refresh") {
+    await refreshKnown();
+    return;
+  }
+  if (command === "connect") {
+    warning = "";
+    await connectSaved(peers[value]);
+    return;
+  }
+  if (command === "central-pair") {
+    if (connecting || !authorityReady) throw Error("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u306E\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u304F\u3060\u3055\u3044");
+    restoreFullscreen();
+    connecting = true;
+    warning = "";
+    approvalPending = false;
+    try {
+      status("\u63A5\u7D9A\u5148\u306E\u627F\u8A8D\u3092\u5F85\u3063\u3066\u3044\u307E\u3059");
+      await useGrant(await central.pair(String(value.target).trim(), String(value.password)));
+    } finally {
+      connecting = false;
+      approvalPending = false;
+      notify();
     }
+    return;
+  }
+  if (command === "name") {
+    if (connecting) throw Error("\u63A5\u7D9A\u51E6\u7406\u304C\u7D42\u308F\u3063\u3066\u304B\u3089\u540D\u524D\u3092\u5909\u66F4\u3057\u3066\u304F\u3060\u3055\u3044");
+    const name = String(value).trim().slice(0, 80);
+    if (!name) throw Error("\u30C7\u30D0\u30A4\u30B9\u540D\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044");
     device.name = name;
     await stored("device", device);
     active?.send({ kind: "metadata", value: { deviceName: name } });
     if (authorityReady) central.close();
     status("\u540D\u524D\u3092\u4FDD\u5B58\u3057\u307E\u3057\u305F");
+    return;
   }
-};
+  if (command === "settings") {
+    for (const [key, v] of Object.entries(value || {})) {
+      if (key in browserUnavailable) throw Error(browserUnavailable[key]);
+      if (["auto", "mute", "avSync", "shortcutNoThrough"].includes(key)) {
+        if (typeof v !== "boolean") throw Error("\u8A2D\u5B9A\u5024\u304C\u6B63\u3057\u304F\u3042\u308A\u307E\u305B\u3093");
+      } else if (key === "manual") {
+        if (!MANUAL.includes(v)) throw Error("\u30D3\u30C3\u30C8\u30EC\u30FC\u30C8\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
+      } else if (key === "fps") {
+        if (v !== 0 && !FPS.includes(v)) throw Error("fps\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
+      } else if (key === "height") {
+        if (v !== 0 && !HEIGHTS.includes(v)) throw Error("\u89E3\u50CF\u5EA6\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
+      } else if (key === "codec") {
+        if (!["h264", "hevc"].includes(String(v)) || codecSupport[String(v)] === false) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059");
+      } else if (key === "videoTransferMode") {
+        if (!["realtime", "all-frames"].includes(String(v))) throw Error("\u6620\u50CF\u8EE2\u9001\u65B9\u5F0F\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
+      } else throw Error("\u3053\u306E\u8A2D\u5B9A\u306F\u6E96\u5099\u4E2D\u3067\u3059");
+    }
+    Object.assign(settings, value);
+    await stored("settings", settings);
+    active?.applySettings();
+    notify();
+    return;
+  }
+  if (command === "fullscreen") {
+    if (value) {
+      await $2("appContent").requestFullscreen();
+    } else if (document.fullscreenElement) await document.exitFullscreen();
+    return;
+  }
+  if (command === "refresh") {
+    active?.send({ kind: "idr", reason: "user-refresh" });
+    return;
+  }
+  if (command === "disconnect") {
+    desiredPeer = void 0;
+    clearTimeout(retry);
+    retry = void 0;
+    active?.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
+    notify();
+    return;
+  }
+  if (command === "block" || command === "peer-delete") {
+    const id = command === "block" ? value.id : value, p = peers[id];
+    if (!p) throw Error("\u30C7\u30D0\u30A4\u30B9\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093");
+    if (command === "peer-delete" || value.blocked) {
+      if (desiredPeer?.id === id) {
+        desiredPeer = void 0;
+        clearTimeout(retry);
+        retry = void 0;
+      }
+      if (active?.grant.peer.id === id) active.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
+    }
+    if (command === "peer-delete") delete peers[id];
+    else p.blocked = !!value.blocked;
+    delete online[id];
+    await stored("peers", peers);
+    notify();
+    return;
+  }
+  throw Error("\u3053\u306E\u6A5F\u80FD\u306FWeb\u7248\u3067\u306F\u6E96\u5099\u4E2D\u3067\u3059");
+}
 function coordinates(e) {
   const r = canvas.getBoundingClientRect(), ratio = canvas.width / canvas.height, w = Math.min(r.width, r.height * ratio), h = w / ratio;
   return { x: Math.max(0, Math.min(1, (e.clientX - r.left - (r.width - w) / 2) / w)), y: Math.max(0, Math.min(1, (e.clientY - r.top - (r.height - h) / 2) / h)) };
@@ -8858,16 +9533,18 @@ async function init() {
   }
   peers = await stored("peers") || {};
   for (const p of Object.values(peers)) if (p.id !== idOf(p.publicKey)) throw Error("saved-peer-id");
-  Object.assign(settings, await stored("settings") || {});
-  for (const key of Object.keys(settings)) {
-    const el = $(key);
-    if (el) {
-      if (el.type === "checkbox") el.checked = settings[key];
-      else el.value = String(settings[key]);
+  Object.assign(settings, await stored("settings") || {}, { mouseIn: false, keyboardIn: false });
+  fullscreenWanted = !!await stored("fullscreen");
+  surface = await mountBrowserUi({ state: uiState, call: uiCall });
+  notify();
+  if ("VideoDecoder" in globalThis) for (const [name, codec] of [["h264", "avc1.640028"], ["hevc", "hev1.2.4.L153.B0"]]) {
+    try {
+      codecSupport[name] = (await VideoDecoder.isConfigSupported({ codec, optimizeForLatency: true })).supported === true;
+    } catch {
+      codecSupport[name] = false;
     }
   }
-  $("name").value = device.name;
-  list();
+  notify();
   await openAuthority();
 }
 if (navigator.locks) void navigator.locks.request("remote-display-connection", { ifAvailable: true }, async (lock) => {

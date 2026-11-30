@@ -1,3 +1,106 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Remote Display Web</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://remote-display-rendezvous-prototype.kazunami36-sum.workers.dev; worker-src 'self'; media-src 'self'; base-uri 'none'"><link rel="icon" href="data:,"><style>
-:root{color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#10151e;color:#edf1f8}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}h1{font-size:20px;margin:0}main{max-width:860px;margin:30px auto;padding:0 22px}section{background:#1b2534;padding:24px;border:1px solid #33465b;border-radius:14px;margin-bottom:20px}h2{font-size:18px}input,select,button{font:inherit;color:inherit;border:1px solid #495b70;border-radius:8px;background:#243448;padding:10px}input{max-width:100%;box-sizing:border-box}label{display:block;margin:16px 0}button{cursor:pointer}button.primary{background:#3066d6}form{display:flex;gap:10px;flex-wrap:wrap}#status{white-space:pre-wrap;color:#abc3dc}#stage{position:relative;background:#080b10;display:none;width:100vw;height:calc(100vh - 64px)}canvas{width:100%;height:100%;object-fit:contain;outline:none}#viewTools{position:absolute;top:12px;right:12px;display:flex;gap:8px}dialog{max-width:560px;width:calc(100% - 72px);max-height:80vh;border:1px solid #536a87;border-radius:16px;background:#172335;color:inherit;padding:24px}dialog::backdrop{background:#0005}#stats{font:13px monospace;color:#a8c5da}#saved button{margin:8px 8px 0 0}.muted{color:#9cb1c9;font-size:14px}
-</style><header><h1>Remote Display Web</h1><button id="settings">⚙ 設定</button></header><main id="home"><section><h2>このブラウザー</h2><label>デバイス名 <input id="name" maxlength="80"></label><p class="muted">名前を変更してEnterで保存します。</p></section><section><h2>デバイスリスト</h2><div id="saved"></div><h2>デバイスを追加</h2><form id="pair"><input id="target" placeholder="相手の接続ID" required autocomplete="off"><input id="password" type="password" placeholder="新規接続用パスワード" required autocomplete="off"><button class="primary">接続して追加</button></form></section><p id="status">準備しています</p></main><div id="stage"><canvas id="video" tabindex="0"></canvas><div id="viewTools"><button id="viewSettings">⚙</button><button id="audioResume">音声を開始</button><button id="leave">切断</button></div></div><dialog id="options"><h2>設定</h2><label><input id="auto" type="checkbox" checked> 自動ビットレート制限</label><label>手動ビットレート上限 <select id="manual"></select></label><label>コーデック <select id="codec"><option value="h264">H.264</option><option value="hevc">HEVC（対応ブラウザーのみ）</option></select></label><label>エンコードfps <select id="fps"></select></label><label>配信解像度 <select id="height"></select></label><label>映像転送方式 <select id="videoTransferMode"><option value="realtime">リアルタイム</option><option value="all-frames">全フレーム受け渡し</option></select></label><label><input id="mute" type="checkbox"> サウンドミュート</label><label><input id="avSync" type="checkbox"> 映像と音声を同期</label><label><input id="shortcutNoThrough" type="checkbox"> 設定ショートカットのスルー入力をオフ</label><button id="refresh">映像リフレッシュ</button> <button id="fullscreen">フルスクリーン</button> <button id="closeOptions">閉じる</button><p id="stats"></p></dialog><script type="module" src="./client.js?v=a1503422da9e1ae3"></script></html>
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://remote-display-rendezvous-prototype.kazunami36-sum.workers.dev; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Remote Display</title>
+    <link rel="stylesheet" href="style.css?v=dc4be3a95042d22d" />
+  </head>
+  <body class="browser-client">
+    <div id="appContent" inert>
+    <header>
+      <div>
+        <span class="brand">◈</span> Remote Display <small>PROTOTYPE</small>
+      </div>
+      <button id="settings" aria-label="設定">⚙</button>
+    </header>
+    <main id="home"><button id="returnToVideo" hidden>共有画面に戻る</button>
+      <section class="self">
+        <div class="self-name"><p class="eyebrow">このデバイス</p><input id="name" aria-label="デバイス名" placeholder="デバイス名（Enterで変更）" maxlength="80" /><p id="nameMessage" role="status"></p><details class="identity-details"><summary>端末の識別情報</summary><p id="selfid" class="mono"></p></details></div>
+        <div id="hostSetup">
+          <label>このPCの接続ID</label><div class="connection-row"><input id="connectionCode" class="connection-code" readonly aria-label="このPCの接続ID" /><button id="copyConnectionId" disabled>コピー</button></div>
+          <p id="shareStatus" role="status"></p><p id="connectionIdFormat" hidden></p>
+          <details><summary>新規接続用パスワード</summary><div class="fields"><label>パスワード<input id="hostPassword" type="password" maxlength="256" autocomplete="new-password" placeholder="8文字以上" /></label><button id="registerHost">パスワードを保存</button></div><p id="passwordStatus" role="status"></p><p id="passwordChangeNote" hidden>初回接続にだけ使います。変更しても登録済みデバイスはそのまま使えます。</p></details>
+        </div>
+        <span id="status" class="pill">待機中</span>
+      </section>
+      <p id="clientOnly" class="muted" hidden>このMacはクライアントとして接続できます。</p>
+      <section>
+        <div class="section-title"><h2>デバイスリスト</h2><button id="addDevice">デバイスを追加</button></div>
+        <div class="new" id="newDevice" hidden>
+          <div class="fields"><label>相手の接続ID<input id="targetId" placeholder="例 kurei-81841" autocomplete="off" maxlength="40" /></label><label>初回接続用パスワード<input id="targetPassword" type="password" placeholder="相手のPCで設定したパスワード" autocomplete="off" maxlength="256" /></label><button id="pairDevice">接続して追加</button></div><p id="pairStatus" role="status"></p>
+        </div>
+        <div id="devices"></div><p id="empty">デバイスはまだ登録されていません。</p><p id="authFailures" class="muted" hidden></p>
+      </section>
+      <section><details id="connectionSetup"><summary>接続の設定</summary>
+        <label>認証サーバー<input id="centralUrl" type="url" placeholder="wss://" maxlength="1024" /></label>
+        <label><input id="localCertificate" type="checkbox" /> ローカル検証用の証明書を使用</label><button id="centralConnect">サーバーへ接続</button><button id="centralDisable">サーバーから切断</button>
+
+        <p id="centralError" role="alert"></p>
+      </details></section>
+      <p id="central" class="muted"></p>
+      <section id="performancePanel" hidden><canvas id="performanceCanvas" aria-label="直近60秒の遅延内訳"></canvas><div id="performanceLegend"></div><p id="performanceNote"></p></section>
+      <pre id="metrics"></pre>
+      <p id="error" role="alert"></p>
+    </main>
+<section id="stage" hidden aria-label="共有画面">
+  <canvas id="video" tabindex="0" aria-label="接続先の画面"></canvas>
+  <div id="viewTools">
+    <button id="deviceList">デバイスリスト</button>
+    <button id="audioResume" hidden>音声を開始</button>
+    <button id="viewSettings" aria-label="設定">⚙</button>
+  </div>
+</section>
+
+    <dialog id="dialog" class="settings-dialog" aria-label="設定">
+      <div class="settings-heading"><h2>設定</h2><button id="close" aria-label="設定を閉じる">閉じる</button></div>
+      <nav class="settings-tabs" aria-label="設定の分類" role="tablist">
+        <button data-settings-tab="video" role="tab" aria-selected="true">映像</button>
+        <button data-settings-tab="input" role="tab" aria-selected="false">操作</button>
+        <button data-settings-tab="audio" role="tab" aria-selected="false">音声</button>
+        <button data-settings-tab="diagnostics" role="tab" aria-selected="false">診断</button>
+      </nav>
+      <div class="settings-content">
+        <section data-settings-page="video" role="tabpanel">
+          <label class="toggle-row"><span>自動ビットレート制限</span><input type="checkbox" id="auto"></label>
+          <label class="settings-field">手動上限 <output id="manualLabel">OFF</output><input type="range" id="manual" min="0" max="8" step="1" value="8"></label>
+          <div class="settings-grid">
+            <label>コーデック<select id="codec"><option value="hevc">HEVC</option><option value="h264">H.264</option></select></label>
+            <label>エンコードfps<select id="fps"></select></label>
+            <label>配信解像度<select id="height"></select></label>
+          </div>
+          <label class="settings-field">映像転送方式<select id="videoTransferMode"><option value="realtime">低遅延優先</option><option value="all-frames">全フレーム・表示追従</option></select></label>
+        </section>
+        <section data-settings-page="input" role="tabpanel" hidden>
+          <label class="toggle-row"><span>マウスイン</span><input type="checkbox" id="mouseIn"></label>
+          <label class="toggle-row"><span>キーボードイン</span><input type="checkbox" id="keyboardIn"></label>
+          <label class="toggle-row"><span>設定ショートカットのスルー入力をオフ</span><input type="checkbox" id="shortcutNoThrough"></label>
+          <label class="toggle-row"><span>フルスクリーン</span><input type="checkbox" id="fullscreen"></label>
+        </section>
+        <section data-settings-page="audio" role="tabpanel" hidden>
+          <label id="captureDeviceField" class="settings-field">配信する音の出力元<select id="audioCaptureDevice"></select></label>
+          <label id="microphoneInputField" class="settings-field">自分のマイク<select id="microphoneInput"></select></label>
+          <label id="microphoneOutputField" class="settings-field">受信したマイクの再生先<select id="microphoneOutput"></select></label>
+          <label id="microphoneEnabledField" class="toggle-row"><span>マイクを送信</span><input type="checkbox" id="microphoneEnabled"></label>
+          <label class="toggle-row"><span>サウンドミュート</span><input type="checkbox" id="mute"></label>
+          <label class="toggle-row"><span>映像と音声を同期</span><input type="checkbox" id="avSync"></label>
+          <button id="audioDevicesRefresh" class="secondary-action">デバイス一覧を更新</button>
+          <p id="audioRoutingStatus" class="muted" role="status"></p>
+        </section>
+        <section data-settings-page="diagnostics" role="tabpanel" hidden>
+          <label class="toggle-row"><span>映像上にパフォーマンス表示</span><input type="checkbox" id="performance"></label>
+          <label class="toggle-row"><span>機器出力遅延をグラフに含める</span><input type="checkbox" id="performanceDeviceOutput"></label>
+          <label class="toggle-row"><span>ログ通信をする</span><input type="checkbox" id="logCommunication"></label>
+        </section>
+        <p id="settingsError" role="alert" hidden></p>
+      </div>
+      <div class="settings-footer"><button id="refresh">映像リフレッシュ</button><button id="disconnect" class="danger">切断</button></div>
+    </dialog>
+    </div>
+    <script type="module" src="./client.js?v=dc4be3a95042d22d"></script>
+  </body>
+</html>

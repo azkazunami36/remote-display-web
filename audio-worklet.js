@@ -12,7 +12,7 @@ var Output = class extends AudioWorkletProcessor {
     this.x = new WebAssembly.Instance(module, { env: { cos: Math.cos, sqrt: Math.sqrt, rd_wasm_now_ns: () => BigInt(Math.round(currentTime * 1e9)) } }).exports;
     this.r = this.x.rd_audio_create();
     if (!this.r) throw Error("audio-ring-memory");
-    this.x.rd_audio_set_target(this.r, 128);
+    this.x.rd_audio_set_target(this.r, 600);
     this.x.rd_audio_set_deadline_gate(this.r, 1);
     this.port.onmessage = (e) => {
       const m = e.data;

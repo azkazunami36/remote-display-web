@@ -3641,6 +3641,14 @@ var require_opusscript = __commonJS({
 
 // src/browser/client.ts
 init_globals();
+
+// src/browser/decoder-policy.ts
+init_globals();
+function decoderPreference(codec, platform) {
+  return codec === "h264" && /^Mac/.test(platform) ? "prefer-software" : "prefer-hardware";
+}
+
+// src/browser/client.ts
 var import_buffer5 = __toESM(require_buffer(), 1);
 
 // src/central-client.ts
@@ -8127,6 +8135,9 @@ var EscapeSequence = class {
 };
 
 // src/browser/client.ts
+var buildVersion = new URL(import.meta.url).searchParams.get("v") || "development";
+var asset = (name) => "./" + name + "?v=" + encodeURIComponent(buildVersion);
+var recentEvents = [];
 var $ = (id) => document.getElementById(id);
 var canvas = $("video");
 var ctx = canvas.getContext("2d", { alpha: false });
@@ -8136,6 +8147,14 @@ var central;
 var active;
 var peers = {};
 var database;
+var desiredPeer;
+var authorityReady = false;
+var connecting = false;
+var closing = false;
+var retry;
+var authorityRetry;
+var authorityAttempt = 0;
+var retryAttempt = 0;
 var status = (s) => {
   $("status").textContent = s;
 };
@@ -8169,7 +8188,7 @@ var fault = (e) => {
   status("\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002" + String(e?.message || e));
   console.error(e?.message || e);
 };
-var settings = { auto: true, manual: 0, codec: "h264", fps: 60, height: 0, mouseIn: false, keyboardIn: false, mute: false, avSync: false, videoTransferMode: "realtime" };
+var settings = { auto: true, manual: 0, codec: "h264", fps: 60, height: 0, mouseIn: false, keyboardIn: false, mute: false, avSync: false, shortcutNoThrough: false, videoTransferMode: "realtime" };
 function settingOptions(id, items) {
   $(id).replaceChildren(...items.map(([value, text]) => {
     const o = document.createElement("option");
@@ -8219,7 +8238,11 @@ document.addEventListener("fullscreenchange", () => {
   void stored("fullscreen", !!document.fullscreenElement);
 });
 $("refresh").onclick = () => active?.send({ kind: "idr", reason: "user-refresh" });
-$("leave").onclick = () => active?.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
+$("leave").onclick = () => {
+  desiredPeer = void 0;
+  clearTimeout(retry);
+  active?.close("\u5207\u65AD\u3057\u307E\u3057\u305F");
+};
 $("audioResume").onclick = () => void active?.resumeAudio();
 var BrowserSession = class {
   constructor(grant) {
@@ -8239,7 +8262,7 @@ var BrowserSession = class {
     }, get preserveFrames() {
       return settings.videoTransferMode === "all-frames";
     }, stats: this.stat, sendControl: (m) => this.send(m), frame: (f) => this.frame(f), reset: () => this.resetVideo(), fail: (r) => this.close(r) });
-    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 0, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 0, remoteLogVersion: 0 });
+    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 3, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 0, remoteLogVersion: 0 });
     this.control.onmessage = (e) => {
       try {
         if (typeof e.data !== "string" || e.data.length > 16384) throw Error("control-size");
@@ -8265,13 +8288,13 @@ var BrowserSession = class {
     };
     for (const c of [this.control, this.media, this.audio]) {
       c.onclose = () => {
-        if (!this.closed) this.close("\u63A5\u7D9A\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F");
+        if (!this.closed) this.close("\u63A5\u7D9A\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F", true);
       };
-      c.onerror = () => this.close("\u30C7\u30FC\u30BF\u30C1\u30E3\u30CD\u30EB\u306E\u30A8\u30E9\u30FC");
+      c.onerror = () => this.close("\u30C7\u30FC\u30BF\u30C1\u30E3\u30CD\u30EB\u306E\u30A8\u30E9\u30FC", true);
     }
     this.pc.onconnectionstatechange = () => {
       if (this.pc.connectionState === "connected") void this.checkRoute().catch((e) => this.close(e.message));
-      if (["failed", "closed"].includes(this.pc.connectionState)) this.close("\u76F4\u63A5\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F");
+      if (["failed", "closed"].includes(this.pc.connectionState)) this.close("\u76F4\u63A5\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F", true);
     };
   }
   grant;
@@ -8290,6 +8313,9 @@ var BrowserSession = class {
   node;
   decoder;
   decoderCodec = "";
+  decodeTimestamp = -1;
+  lastDecodeSource;
+  decoderGeneration = 0;
   configuring = false;
   pending = [];
   ready = false;
@@ -8306,12 +8332,13 @@ var BrowserSession = class {
   nativeAudio = {};
   stat = { bytesReceived: 0, framesReceived: 0, rttMs: 0, transferMs: 0, fec: 0, drawn: 0, dropped: 0 };
   escape = new EscapeSequence();
+  heldButtons = /* @__PURE__ */ new Set();
   async prepare() {
-    this.flow = await WasmVideoFlow.create(await (await fetch("./video-flow.wasm")).arrayBuffer());
-    const bytes = await (await fetch("./audio-ring.wasm")).arrayBuffer();
+    this.flow = await WasmVideoFlow.create(await (await fetch(asset("video-flow.wasm"))).arrayBuffer());
+    const bytes = await (await fetch(asset("audio-ring.wasm"))).arrayBuffer();
     this.audioContext = new AudioContext({ sampleRate: 48e3, latencyHint: "interactive" });
     if (this.audioContext.sampleRate !== 48e3) throw Error("audio-sample-rate");
-    await this.audioContext.audioWorklet.addModule("./audio-worklet.js");
+    await this.audioContext.audioWorklet.addModule(asset("audio-worklet.js"));
     this.node = new AudioWorkletNode(this.audioContext, "remote-display-audio", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { module: await WebAssembly.compile(bytes), wallBase: Date.now() - this.audioContext.currentTime * 1e3 + (this.audioContext.baseLatency || 0) * 1e3 } });
     this.node.connect(this.audioContext.destination);
     this.node.port.onmessage = (e) => {
@@ -8324,7 +8351,7 @@ var BrowserSession = class {
       this.node.port.postMessage({ pcm: data, source }, [data]);
     });
     this.playback.timeline.audioDirectPcm = true;
-    this.playback.timeline.audioNativeBufferMs = 3;
+    this.playback.timeline.audioNativeBufferMs = 12.5;
     this.playback.timeline.audioIoBufferMs = 128 / 48;
     this.playback.timeline.audioRenderReservationMs = (this.audioContext.baseLatency || 0) * 1e3;
     this.playback.outputLatencyMs = (this.audioContext.outputLatency || 0) * 1e3;
@@ -8387,8 +8414,9 @@ var BrowserSession = class {
       if (m.session !== this.session || m.from !== this.grant.peer.id) throw Error("hello-binding");
       if (this.ready) return;
       this.ready = true;
+      retryAttempt = 0;
       this.applySettings();
-      this.send({ kind: "metadata", value: { mediaReady: true, deviceName: device.name } });
+      this.send({ kind: "metadata", value: { mediaReady: true, performanceRequest: true, deviceName: device.name } });
       $("home").style.display = "none";
       $("stage").style.display = "block";
       canvas.focus();
@@ -8413,7 +8441,7 @@ var BrowserSession = class {
     } else if (m.kind === "metadata") {
       if (m.value?.displays) updateChoices(m.value.displays);
       if (m.value?.error) status(m.value.error);
-    } else if (m.kind === "bye") this.close("\u63A5\u7D9A\u5148\u304B\u3089\u5207\u65AD\u3055\u308C\u307E\u3057\u305F");
+    } else if (m.kind === "bye") this.close("\u63A5\u7D9A\u5148\u304B\u3089\u5207\u65AD\u3055\u308C\u307E\u3057\u305F", true);
   }
   applySettings() {
     this.playback.avSync = settings.avSync && !settings.mute;
@@ -8424,16 +8452,23 @@ var BrowserSession = class {
     if (this.ready && this.epoch && !options.open && document.hasFocus() && !document.hidden) this.send({ kind: "input-health", epoch: this.epoch });
   }
   input(value) {
-    if (!options.open && this.ready && this.epoch) this.send({ kind: "input", epoch: this.epoch, sequence: this.sequence++, value });
+    if (!options.open && this.ready && this.epoch) {
+      if (value.type === "button") {
+        if (value.down) this.heldButtons.add(value.button);
+        else this.heldButtons.delete(value.button);
+      }
+      this.send({ kind: "input", epoch: this.epoch, sequence: this.sequence++, value });
+    }
   }
   release() {
+    this.heldButtons.clear();
     this.escape.reset();
     this.send({ kind: "release" });
   }
   tick() {
     if (this.closed) return;
     if (performance.now() - this.lastPeer > 3e4) {
-      this.close("\u63A5\u7D9A\u304C\u30BF\u30A4\u30E0\u30A2\u30A6\u30C8\u3057\u307E\u3057\u305F");
+      this.close("\u63A5\u7D9A\u304C\u30BF\u30A4\u30E0\u30A2\u30A6\u30C8\u3057\u307E\u3057\u305F", true);
       return;
     }
     this.receiver.tick();
@@ -8448,7 +8483,7 @@ var BrowserSession = class {
     const ts = this.audioContext.getOutputTimestamp();
     if (ts.contextTime > 0 && ts.performanceTime > 0) this.node.port.postMessage({ wallBase: performance.timeOrigin + ts.performanceTime - ts.contextTime * 1e3 - ((this.audioContext.outputLatency || 0) + (this.audioContext.baseLatency || 0)) * 1e3 });
     const plans = this.playback.networkTiming(), audio = plans.audio;
-    if (audio && this.clock.state().known) this.node.port.postMessage({ timeline: this.clock.state().localMinusRemoteMs + audio.budgetMs + 3 + (this.audioContext.baseLatency || 0) * 1e3, rate: audio.playbackRate || 1, preserve: audio.mode === "fast" || audio.playbackRate > 1.0011 });
+    if (audio && this.clock.state().known) this.node.port.postMessage({ timeline: this.clock.state().localMinusRemoteMs + audio.budgetMs + 12.5 + (this.audioContext.baseLatency || 0) * 1e3, rate: audio.playbackRate || 1, preserve: audio.playbackRate > 1.0011 || audio.playbackRate < 0.9989 });
     if (Date.now() - (this.stat.updated || 0) > 1e3) {
       this.stat.updated = Date.now();
       $("stats").textContent = `${this.stat.route || "\u63A5\u7D9A\u4E2D"} \xB7 RTT ${this.stat.rttMs.toFixed(1)} ms
@@ -8475,6 +8510,7 @@ var BrowserSession = class {
     this.decode(f, key);
   }
   async configure(f) {
+    const generation = this.decoderGeneration;
     this.configuring = true;
     try {
       const data = f.data;
@@ -8491,14 +8527,24 @@ var BrowserSession = class {
         }
       }
       if (!("VideoDecoder" in globalThis)) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u306FWebCodecs\u306B\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u305B\u3093");
-      const cfg = { codec, optimizeForLatency: true, hardwareAcceleration: "prefer-hardware" };
+      const cfg = { codec, optimizeForLatency: true, hardwareAcceleration: decoderPreference(f.codec, navigator.platform) };
       if (!(await VideoDecoder.isConfigSupported(cfg)).supported) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u30B3\u30FC\u30C7\u30C3\u30AF\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002H.264\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
+      if (this.closed || generation !== this.decoderGeneration) return;
+      if (this.decoder?.state === "configured") {
+        try {
+          await this.decoder.flush();
+        } catch {
+        }
+      }
+      if (this.closed || generation !== this.decoderGeneration) return;
       this.decoder?.close();
+      this.frameInfo.clear();
       this.decoder = new VideoDecoder({ output: (v) => this.decoded(v), error: (e) => {
         console.warn(e.message);
         this.resetVideo();
       } });
       this.decoder.configure(cfg);
+      this.stat.decoderPreference = cfg.hardwareAcceleration;
       this.decoderCodec = f.codec;
       const pending = this.pending.splice(0);
       for (const p of pending) this.decode(p, isKeyAU(p.data, p.codec));
@@ -8516,7 +8562,10 @@ var BrowserSession = class {
       this.resetVideo();
       return;
     }
-    const t = f.sequence;
+    const delta = this.lastDecodeSource === void 0 ? 0 : f.capturedMs - this.lastDecodeSource;
+    const t = this.decodeTimestamp < 0 ? 0 : this.decodeTimestamp + Math.max(1, Math.round((delta > 0 && delta < 1e3 ? delta : 1e3 / (settings.fps || 60)) * 1e3));
+    this.decodeTimestamp = t;
+    this.lastDecodeSource = f.capturedMs;
     this.frameInfo.set(t, { ...f, queued: performance.now() });
     if (this.frameInfo.size > 64) {
       this.close("decode-metadata-bound");
@@ -8533,6 +8582,7 @@ var BrowserSession = class {
       return;
     }
     const ms = performance.now() - info.queued;
+    this.stat.decodeReadyMs = ms;
     this.decodeTimes.push(ms);
     if (this.decodeTimes.length > 101) this.decodeTimes.shift();
     this.playback.timeline.videoDecodeMs = [...this.decodeTimes].sort((a, b) => a - b)[Math.floor(this.decodeTimes.length / 2)];
@@ -8575,9 +8625,12 @@ var BrowserSession = class {
     if (all) this.send({ kind: "video-consumed", sequence: f.info.sequence });
   }
   resetVideo() {
+    this.decoderGeneration++;
     if (this.decoder && this.decoder.state !== "closed") this.decoder.close();
     this.decoder = void 0;
     this.decoderCodec = "";
+    this.decodeTimestamp = -1;
+    this.lastDecodeSource = void 0;
     this.frameInfo.clear();
     this.pending = [];
     for (const f of this.frames) f.v.close();
@@ -8589,8 +8642,10 @@ var BrowserSession = class {
     await this.audioContext?.resume();
     $("audioResume").style.display = this.audioContext?.state === "running" ? "none" : "block";
   }
-  close(reason) {
+  close(reason, reconnect = false) {
     if (this.closed) return;
+    recentEvents.push({ at: Date.now(), event: "session-ended", reason, framesReceived: this.stat.framesReceived, drawn: this.stat.drawn, reconnect });
+    if (recentEvents.length > 32) recentEvents.shift();
     this.release();
     this.send({ kind: "bye" });
     this.closed = true;
@@ -8606,6 +8661,8 @@ var BrowserSession = class {
     $("stage").style.display = "none";
     $("home").style.display = "block";
     status(reason);
+    if (reconnect) scheduleReconnect();
+    else desiredPeer = void 0;
   }
 };
 async function useGrant(grant) {
@@ -8615,6 +8672,7 @@ async function useGrant(grant) {
   peers[peer.id] = { id: peer.id, name: peer.name, publicKey: peer.publicKey };
   await stored("peers", peers);
   list();
+  desiredPeer = peers[peer.id];
   active = new BrowserSession(grant);
   try {
     await active.prepare();
@@ -8624,11 +8682,72 @@ async function useGrant(grant) {
   }
 }
 async function connectSaved(peer) {
-  status("\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
-  await useGrant(await central.resume(peer.id, peer.publicKey));
+  if (connecting || !authorityReady) throw Error("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u306E\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u304F\u3060\u3055\u3044");
+  connecting = true;
+  desiredPeer = peer;
+  try {
+    status("\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
+    await useGrant(await central.resume(peer.id, peer.publicKey));
+  } finally {
+    connecting = false;
+  }
+}
+function scheduleReconnect() {
+  if (closing || retry || !desiredPeer) return;
+  status("\u4FDD\u5B58\u6E08\u307F\u306E\u9375\u3067\u518D\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
+  retry = setTimeout(() => {
+    retry = void 0;
+    if (!authorityReady) {
+      scheduleReconnect();
+      return;
+    }
+    void connectSaved(desiredPeer).catch(() => scheduleReconnect());
+  }, Math.min(3e4, 1e3 * 2 ** Math.min(5, retryAttempt++)));
+}
+async function openAuthority() {
+  if (closing) return;
+  const client2 = central = new CentralClient(device, defaultAuthority.url);
+  authorityReady = false;
+  client2.on("signal", (m) => void active?.receiveSignal(m).catch((e) => {
+    active?.close("\u63A5\u7D9A\u60C5\u5831\u3092\u691C\u8A3C\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F");
+    fault(e);
+  }));
+  client2.on("diagnostic", (m) => {
+    if (m.stage === "approval-pending") status("\u63A5\u7D9A\u5148\u3067\u627F\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
+  });
+  client2.on("fault", fault);
+  client2.on("offline", () => {
+    if (central !== client2 || closing) return;
+    authorityReady = false;
+    status(active?.ready ? "\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u518D\u63A5\u7D9A\u4E2D\u3067\u3059\u3002\u76F4\u63A5\u63A5\u7D9A\u306F\u7D99\u7D9A\u3057\u307E\u3059" : "\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306B\u518D\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
+    clearTimeout(authorityRetry);
+    authorityRetry = setTimeout(() => void openAuthority(), Math.min(3e4, 1e3 * 2 ** Math.min(5, authorityAttempt++)));
+  });
+  try {
+    await client2.start();
+    if (client2.authority.publicKey !== defaultAuthority.publicKey) {
+      client2.close();
+      throw Error("authority-key-mismatch");
+    }
+    if (central !== client2) return;
+    authorityReady = true;
+    authorityAttempt = 0;
+    if (!active) status("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306B\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
+    if (desiredPeer && !active) scheduleReconnect();
+  } catch (e) {
+    if (!closing) {
+      client2.close();
+      fault(e);
+    }
+  }
 }
 $("pair").onsubmit = async (e) => {
   e.preventDefault();
+  if (connecting || !authorityReady) {
+    status("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u3078\u306E\u63A5\u7D9A\u3092\u5F85\u3063\u3066\u304F\u3060\u3055\u3044");
+    return;
+  }
+  connecting = true;
   const password = $("password").value;
   try {
     status("\u63A5\u7D9A\u5148\u306E\u627F\u8A8D\u3092\u5F85\u3063\u3066\u3044\u307E\u3059");
@@ -8637,14 +8756,21 @@ $("pair").onsubmit = async (e) => {
     fault(e2);
   } finally {
     $("password").value = "";
+    connecting = false;
   }
 };
 $("name").onkeydown = async (e) => {
   if (e.key === "Enter") {
     const name = $("name").value.trim().slice(0, 80);
     if (!name) return;
+    if (connecting) {
+      status("\u63A5\u7D9A\u51E6\u7406\u304C\u7D42\u308F\u3063\u3066\u304B\u3089\u540D\u524D\u3092\u5909\u66F4\u3057\u3066\u304F\u3060\u3055\u3044");
+      return;
+    }
     device.name = name;
     await stored("device", device);
+    active?.send({ kind: "metadata", value: { deviceName: name } });
+    if (authorityReady) central.close();
     status("\u540D\u524D\u3092\u4FDD\u5B58\u3057\u307E\u3057\u305F");
   }
 };
@@ -8652,17 +8778,21 @@ function coordinates(e) {
   const r = canvas.getBoundingClientRect(), ratio = canvas.width / canvas.height, w = Math.min(r.width, r.height * ratio), h = w / ratio;
   return { x: Math.max(0, Math.min(1, (e.clientX - r.left - (r.width - w) / 2) / w)), y: Math.max(0, Math.min(1, (e.clientY - r.top - (r.height - h) / 2) / h)) };
 }
+var wireButton = (button) => button === 1 ? 2 : button === 2 ? 1 : 0;
 canvas.onmousemove = (e) => active?.input({ type: "absolute", ...coordinates(e) });
 canvas.onmousedown = (e) => {
   if (e.button > 2) return;
   canvas.focus();
   e.preventDefault();
   active?.input({ type: "absolute", ...coordinates(e) });
-  active?.input({ type: "button", button: e.button, down: true });
+  active?.input({ type: "button", button: wireButton(e.button), down: true });
 };
 canvas.onmouseup = (e) => {
-  if (e.button <= 2) active?.input({ type: "button", button: e.button, down: false });
+  if (e.button <= 2) active?.input({ type: "button", button: wireButton(e.button), down: false });
 };
+window.addEventListener("mouseup", (e) => {
+  if (e.button <= 2 && active?.heldButtons.has(wireButton(e.button))) active.input({ type: "button", button: wireButton(e.button), down: false });
+});
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -8671,7 +8801,7 @@ canvas.addEventListener("wheel", (e) => {
 for (const type of ["keydown", "keyup"]) canvas.addEventListener(type, (e) => {
   if (!active) return;
   e.preventDefault();
-  const down = type === "keydown", route = active.escape.route(e.code, down, performance.now());
+  const down = type === "keydown", route = active.escape.route(e.code, down, performance.now(), settings.shortcutNoThrough);
   if (route.forward) active.input({ type: "key", code: e.code, down });
   if (route.open) showSettings();
 });
@@ -8681,9 +8811,16 @@ document.addEventListener("visibilitychange", () => {
   else active?.health();
 });
 window.addEventListener("focus", () => active?.health());
-window.addEventListener("beforeunload", () => active?.close("\u7D42\u4E86"));
+window.addEventListener("beforeunload", () => {
+  closing = true;
+  clearTimeout(retry);
+  clearTimeout(authorityRetry);
+  active?.close("\u7D42\u4E86");
+  central?.close();
+});
 async function init() {
   if (!isSecureContext) throw Error("HTTPS\u307E\u305F\u306Flocalhost\u3067\u958B\u3044\u3066\u304F\u3060\u3055\u3044");
+  if (window.top !== window.self) throw Error("\u3053\u306E\u30DA\u30FC\u30B8\u306F\u5358\u72EC\u306E\u30BF\u30D6\u3067\u958B\u3044\u3066\u304F\u3060\u3055\u3044");
   await openDb();
   device = await stored("device");
   if (!device) {
@@ -8702,22 +8839,19 @@ async function init() {
   }
   $("name").value = device.name;
   list();
-  central = new CentralClient(device, defaultAuthority.url);
-  central.on("signal", (m) => void active?.receiveSignal(m).catch(fault));
-  central.on("diagnostic", (m) => {
-    if (m.stage === "approval-pending") status("\u63A5\u7D9A\u5148\u3067\u627F\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
-  });
-  central.on("fault", fault);
-  central.on("offline", () => status(active ? "\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306F\u5207\u65AD\u3055\u308C\u307E\u3057\u305F\u3002\u76F4\u63A5\u63A5\u7D9A\u306F\u7D99\u7D9A\u3057\u307E\u3059" : "\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306B\u518D\u63A5\u7D9A\u3059\u308B\u306B\u306F\u30DA\u30FC\u30B8\u3092\u958B\u304D\u76F4\u3057\u3066\u304F\u3060\u3055\u3044"));
-  await central.start();
-  if (central.authority.publicKey !== defaultAuthority.publicKey) {
-    central.close();
-    throw Error("authority-key-mismatch");
-  }
-  status("\u8A8D\u8A3C\u30B5\u30FC\u30D0\u30FC\u306B\u63A5\u7D9A\u3057\u3066\u3044\u307E\u3059");
+  await openAuthority();
 }
-void init().catch(fault);
-Object.defineProperty(globalThis, "remoteDisplayDiagnostics", { get: () => ({ connected: !!active?.ready, stats: active?.stat, audio: active?.nativeAudio, audioPlan: active?.playback?.networkPlan, audioClock: active?.audioContext ? { context: active.audioContext.currentTime, output: active.audioContext.getOutputTimestamp(), now: Date.now(), baseLatency: active.audioContext.baseLatency, outputLatency: active.audioContext.outputLatency } : void 0, deviceId: device?.id }) });
+if (navigator.locks) void navigator.locks.request("remote-display-connection", { ifAvailable: true }, async (lock) => {
+  if (!lock) {
+    status("Remote Display Web\u306F\u5225\u306E\u30BF\u30D6\u3067\u958B\u304B\u308C\u3066\u3044\u307E\u3059");
+    return;
+  }
+  await init();
+  await new Promise(() => {
+  });
+}).catch(fault);
+else status("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u306F\u5FC5\u8981\u306A\u30BF\u30D6\u5236\u5FA1\u306B\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u305B\u3093\u3002Chrome / Edge\u3067\u958B\u3044\u3066\u304F\u3060\u3055\u3044");
+Object.defineProperty(globalThis, "remoteDisplayDiagnostics", { get: () => ({ buildVersion, recentEvents, connected: !!active?.ready, stats: active?.stat, audio: active?.nativeAudio, audioPlan: active?.playback?.networkPlan, audioClock: active?.audioContext ? { context: active.audioContext.currentTime, output: active.audioContext.getOutputTimestamp(), now: Date.now(), baseLatency: active.audioContext.baseLatency, outputLatency: active.audioContext.outputLatency } : void 0, deviceId: device?.id }) });
 /*! Bundled license information:
 
 ieee754/index.js:

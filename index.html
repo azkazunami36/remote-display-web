@@ -8,7 +8,7 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Remote Display</title>
-    <link rel="stylesheet" href="style.css?v=a96bc6babcb1c42a" />
+    <link rel="stylesheet" href="style.css?v=7f980e5a4aaa9e97" />
   </head>
   <body class="browser-client">
     <div id="appContent" inert>
@@ -81,6 +81,9 @@
           <label class="toggle-row"><span>キーボードイン</span><input type="checkbox" id="keyboardIn"></label>
           <label class="toggle-row"><span>設定ショートカットのスルー入力をオフ</span><input type="checkbox" id="shortcutNoThrough"></label>
           <label class="toggle-row"><span>フルスクリーン</span><input type="checkbox" id="fullscreen"></label>
+          <fieldset class="clipboard-section"><legend>このPCからコピペ情報を送る</legend><button id="clipboardSend" type="button">クリップボードを共有</button><progress id="clipboardSendProgress" max="1" value="0"></progress><p id="clipboardSendStatus" role="status"></p></fieldset>
+          <fieldset class="clipboard-section"><legend>このPCにコピペ情報を受け取る</legend><button id="clipboardReceive" type="button">クリップボードを共有</button><progress id="clipboardReceiveProgress" max="1" value="0"></progress><p id="clipboardReceiveStatus" role="status"></p></fieldset>
+          <button id="clipboardCancel" type="button" disabled>共有をキャンセル</button>
         </section>
         <section data-settings-page="audio" role="tabpanel" hidden>
           <label id="captureDeviceField" class="settings-field">配信する音の出力元<select id="audioCaptureDevice"></select></label>
@@ -102,6 +105,6 @@
       <div class="settings-footer"><button id="refresh">映像リフレッシュ</button><button id="disconnect" class="danger">切断</button></div>
     </dialog>
     </div>
-    <script type="module" src="./client.js?v=a96bc6babcb1c42a"></script>
+    <script type="module" src="./client.js?v=7f980e5a4aaa9e97"></script>
   </body>
 </html>

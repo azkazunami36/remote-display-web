@@ -3742,6 +3742,21 @@ var init_performance_ui = __esm({
   }
 });
 
+// src/clipboard/ui.ts
+function clipboardBytes(n = 0) {
+  return n < 1024 ? n + " B" : n < 1024 ** 2 ? (n / 1024).toFixed(1) + " KB" : n < 1024 ** 3 ? (n / 1024 ** 2).toFixed(1) + " MB" : (n / 1024 ** 3).toFixed(2) + " GB";
+}
+function clipboardStatus(value) {
+  const s = value || {}, amount = clipboardBytes(s.done || 0) + " / " + clipboardBytes(s.total || 0);
+  if (s.error) return s.error + " \xB7 " + amount;
+  return { idle: "\u672A\u8EE2\u9001", preparing: "\u6E96\u5099\u4E2D", transferring: "\u8EE2\u9001\u4E2D", applying: "\u30AF\u30EA\u30C3\u30D7\u30DC\u30FC\u30C9\u306B\u53CD\u6620\u4E2D", done: "\u5B8C\u4E86", empty: "\u30B3\u30D4\u30FC\u3055\u308C\u305F\u5185\u5BB9\u304C\u3042\u308A\u307E\u305B\u3093", manual: "16KB\u4EE5\u4E0A\u306E\u305F\u3081\u624B\u52D5\u3067\u5171\u6709\u3057\u3066\u304F\u3060\u3055\u3044", cancelled: "\u30AD\u30E3\u30F3\u30BB\u30EB\u3057\u307E\u3057\u305F", error: "\u8EE2\u9001\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F" }[s.phase || "idle"] + " \xB7 " + amount;
+}
+var init_ui = __esm({
+  "src/clipboard/ui.ts"() {
+    init_globals();
+  }
+});
+
 // src/device-list.ts
 function deviceGroups(peers2) {
   const groups = [{ title: "\u63A5\u7D9A\u5148", peers: [] }, { title: "\u63A5\u7D9A\u5143", peers: [] }, { title: "\u30D6\u30ED\u30C3\u30AF\u4E2D", peers: [] }];
@@ -3877,6 +3892,15 @@ function renderAudioRouting(s) {
 function render(s) {
   state = s;
   renderAudioRouting(s);
+  const clip = s.clipboard || {};
+  $("clipboardSend").disabled = $("clipboardReceive").disabled = !clip.available || clip.busy;
+  $("clipboardCancel").disabled = !clip.cancelable;
+  for (const [key2, section] of [["send", "Send"], ["receive", "Receive"]]) {
+    const v = clip[key2] || {};
+    $("clipboard" + section + "Status").textContent = clip.available ? clipboardStatus(v) : "\u63A5\u7D9A\u5148\u3068\u3053\u306E\u30A2\u30D7\u30EA\u306E\u5BFE\u5FDC\u304C\u5FC5\u8981\u3067\u3059";
+    $("clipboard" + section + "Progress").max = Math.max(1, v.total || 0);
+    $("clipboard" + section + "Progress").value = v.done || 0;
+  }
   const knownCap = s.peerMetadata?.displays?.[0];
   const cap = knownCap || { fps: 0, height: 0 };
   $("codec").disabled = !s.connected || !s.capabilities?.codecSwitch;
@@ -4001,6 +4025,7 @@ var nativeBridge, api, $, caps, viewerSettings, state, peersKey, capabilityKey, 
 var init_renderer = __esm({
   "src/renderer.ts"() {
     init_globals();
+    init_ui();
     init_device_list();
     init_device_name();
     init_performance_ui();
@@ -4146,6 +4171,9 @@ var init_renderer = __esm({
         next.focus();
       };
     }
+    $("clipboardSend").onclick = () => call("clipboard-send");
+    $("clipboardReceive").onclick = () => call("clipboard-receive");
+    $("clipboardCancel").onclick = () => call("clipboard-cancel");
   }
 });
 

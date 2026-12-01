@@ -3985,9 +3985,9 @@ function render(s) {
       label.title = String(reason);
     }
   }
-  if (s.codecSupport) for (const option of $("codec").options) {
-    option.disabled = s.codecSupport[option.value] === false;
-    option.title = option.disabled ? "\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059" : "";
+  for (const option of $("codec").options) {
+    option.disabled = s.codecSupport?.[option.value] === false;
+    option.title = option.disabled ? "\u3053\u306E\u63A5\u7D9A\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059" : "";
   }
   drawPerformance(s.performance);
   if (s.stats)
@@ -6811,7 +6811,7 @@ function browserUiState(value) {
     warning: value.warning || "",
     central: value.message || "",
     peers: Object.values(value.peers || {}).map((p) => ({ id: p.id, name: p.name, server: true, client: false, blocked: !!p.blocked })),
-    settings: { ...value.settings, mouseIn: false, keyboardIn: false, performance: !!value.settings.performance, performanceDeviceOutput: value.settings.performanceDeviceOutput !== false },
+    settings: { ...value.settings, codec: metadata.codecSupport?.[value.settings.codec] === false ? metadata.encoderEffectiveCodec || "h264" : value.settings.codec, mouseIn: false, keyboardIn: false, performance: !!value.settings.performance, performanceDeviceOutput: value.settings.performanceDeviceOutput !== false },
     rendezvous: {
       connected: !!value.authorityReady,
       url: value.authorityUrl,
@@ -6826,7 +6826,7 @@ function browserUiState(value) {
       presentationCredit: !!session?.ready && !!session?.peerPresentation,
       avSync: true
     },
-    codecSupport: value.codecSupport,
+    codecSupport: Object.fromEntries(["hevc", "h264"].map((codec) => [codec, value.codecSupport?.[codec] !== false && metadata.codecSupport?.[codec] !== false])),
     audioRouting: value.audioRouting || { localReceiver: false, available: false, localDevices: [], remoteDevices: [], micInput: value.micInput || "", micEnabled: false },
     logCommunication: value.logCommunication || { enabled: false, available: false },
     uiUnavailable: browserUnavailable,
@@ -10506,7 +10506,7 @@ async function uiCall(command, value) {
       } else if (key === "height") {
         if (v !== 0 && !HEIGHTS.includes(v)) throw Error("\u89E3\u50CF\u5EA6\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
       } else if (key === "codec") {
-        if (!["h264", "hevc"].includes(String(v)) || codecSupport[String(v)] === false) throw Error("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059");
+        if (!["h264", "hevc"].includes(String(v)) || codecSupport[String(v)] === false || active?.peerMetadata?.codecSupport?.[String(v)] === false) throw Error("\u3053\u306E\u63A5\u7D9A\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059");
       } else if (key === "videoTransferMode") {
         if (!["realtime", "all-frames"].includes(String(v))) throw Error("\u6620\u50CF\u8EE2\u9001\u65B9\u5F0F\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
       } else throw Error("\u3053\u306E\u8A2D\u5B9A\u306F\u6E96\u5099\u4E2D\u3067\u3059");

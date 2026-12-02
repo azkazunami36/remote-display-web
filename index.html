@@ -8,7 +8,7 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Remote Display</title>
-    <link rel="stylesheet" href="style.css?v=f10f30fb2dde94ed" />
+    <link rel="stylesheet" href="style.css?v=3667dd3cd5d86263" />
   </head>
   <body class="browser-client">
     <div id="appContent" inert>
@@ -75,6 +75,7 @@
             <label>配信解像度<select id="height"></select></label>
           </div>
           <label class="settings-field">モニター切り替え<select id="display"></select></label>
+          <button id="addDisplay" type="button" disabled>新しいディスプレイウィンドウ</button>
           <label class="settings-field">映像転送方式<select id="videoTransferMode"><option value="realtime">低遅延優先</option><option value="all-frames">品質優先</option></select></label>
         </section>
         <section data-settings-page="input" role="tabpanel" hidden>
@@ -106,6 +107,6 @@
       <div class="settings-footer"><button id="refresh">映像リフレッシュ</button><button id="disconnect" class="danger">切断</button></div>
     </dialog>
     </div>
-    <script type="module" src="./client.js?v=f10f30fb2dde94ed"></script>
+    <script type="module" src="./client.js?v=3667dd3cd5d86263"></script>
   </body>
 </html>

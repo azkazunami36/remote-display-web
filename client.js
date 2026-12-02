@@ -4283,6 +4283,7 @@ function render(s) {
     $("clipboard" + section + "Progress").max = Math.max(1, v.total || 0);
     $("clipboard" + section + "Progress").value = v.done || 0;
   }
+  $("addDisplay").disabled = !s.connected || !s.capabilities?.multiWindow || !s.canAddDisplay;
   const monitors = s.peerMetadata?.displays || [];
   const monitor = $("display");
   const listKey = JSON.stringify(monitors.map((d) => [d.id, d.name]));
@@ -4460,10 +4461,10 @@ var init_renderer = __esm({
     $("settings").onclick = show;
     api.onSettings(show);
     if (viewerSettings) {
-      document.title = "\u753B\u9762 1 \u306E\u8A2D\u5B9A \u2014 Remote Display";
+      document.title = "\u753B\u9762\u306E\u8A2D\u5B9A \u2014 Remote Display";
       document.body.classList.add("viewer-settings");
       $("dialog").show();
-      $("dialog").querySelector("h2").textContent = "\u753B\u9762 1 \u306E\u914D\u4FE1\u8A2D\u5B9A";
+      $("dialog").querySelector("h2").textContent = "\u3053\u306E\u753B\u9762\u306E\u914D\u4FE1\u8A2D\u5B9A";
     }
     $("close").onclick = () => {
       $("dialog").close();
@@ -4481,6 +4482,7 @@ var init_renderer = __esm({
     $("name").onkeydown = (event) => commitNameOnEnter(event, () => void saveName($("name")));
     for (const k of ["auto", "mouseIn", "keyboardIn", "mute", "avSync", "shortcutNoThrough", "performance", "performanceDeviceOutput"])
       $(k).onchange = () => call("settings", { [k]: $(k).checked });
+    $("addDisplay").onclick = () => call("display-add");
     $("display").onchange = () => call("settings", { display: Number($("display").value) });
     $("videoTransferMode").onchange = () => call("settings", { videoTransferMode: $("videoTransferMode").value });
     $("codec").onchange = () => call("settings", { codec: $("codec").value });

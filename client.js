@@ -4112,6 +4112,18 @@ var init_performance_ui = __esm({
   }
 });
 
+// src/video/displays.ts
+function selectedDisplay(metadata, requested) {
+  const list2 = metadata?.displays;
+  if (!Array.isArray(list2)) return;
+  return list2.find((d) => d.id === requested) ?? list2.find((d) => d.id === metadata.activeDisplay) ?? list2[0];
+}
+var init_displays = __esm({
+  "src/video/displays.ts"() {
+    init_globals();
+  }
+});
+
 // src/clipboard/ui.ts
 function clipboardBytes(n = 0) {
   return n < 1024 ? n + " B" : n < 1024 ** 2 ? (n / 1024).toFixed(1) + " KB" : n < 1024 ** 3 ? (n / 1024 ** 2).toFixed(1) + " MB" : (n / 1024 ** 3).toFixed(2) + " GB";
@@ -4271,7 +4283,16 @@ function render(s) {
     $("clipboard" + section + "Progress").max = Math.max(1, v.total || 0);
     $("clipboard" + section + "Progress").value = v.done || 0;
   }
-  const knownCap = s.peerMetadata?.displays?.[0];
+  const monitors = s.peerMetadata?.displays || [];
+  const monitor = $("display");
+  const listKey = JSON.stringify(monitors.map((d) => [d.id, d.name]));
+  if (monitor.dataset.listKey !== listKey) {
+    monitor.dataset.listKey = listKey;
+    monitor.replaceChildren(...monitors.map((d, i) => new Option(i + 1 + " \xB7 " + (d.name || "\u30C7\u30A3\u30B9\u30D7\u30EC\u30A4"), String(d.id))));
+  }
+  monitor.disabled = !s.connected || !s.capabilities?.displaySwitch;
+  if (document.activeElement !== monitor) monitor.value = String(s.settings.display ?? s.peerMetadata?.activeDisplay ?? monitors[0]?.id ?? 0);
+  const knownCap = selectedDisplay(s.peerMetadata, s.settings.display);
   const cap = knownCap || { fps: 0, height: 0 };
   $("codec").disabled = !s.connected || !s.capabilities?.codecSwitch;
   if (document.activeElement !== $("codec")) $("codec").value = s.settings.codec || "hevc";
@@ -4341,8 +4362,8 @@ function render(s) {
     $(k).checked = s.settings[k];
   if (document.activeElement !== $("manual")) $("manual").value = caps.indexOf(s.settings.manual);
   $("manualLabel").textContent = s.settings.manual ? s.settings.manual + " Mbps" : "OFF";
-  if (document.activeElement !== $("fps")) $("fps").value = s.settings.fps;
-  if (document.activeElement !== $("height")) $("height").value = s.settings.height;
+  if (document.activeElement !== $("fps")) $("fps").value = String(s.settings.fps <= cap.fps ? s.settings.fps : 0);
+  if (document.activeElement !== $("height")) $("height").value = String(s.settings.height <= cap.height ? s.settings.height : 0);
   for (const [id2, reason] of Object.entries(s.uiUnavailable || {})) {
     const field = $(id2);
     if (!field) continue;
@@ -4395,6 +4416,7 @@ var nativeBridge, api, $, caps, viewerSettings, state, peersKey, capabilityKey, 
 var init_renderer = __esm({
   "src/renderer.ts"() {
     init_globals();
+    init_displays();
     init_ui();
     init_device_list();
     init_device_name();
@@ -4459,6 +4481,7 @@ var init_renderer = __esm({
     $("name").onkeydown = (event) => commitNameOnEnter(event, () => void saveName($("name")));
     for (const k of ["auto", "mouseIn", "keyboardIn", "mute", "avSync", "shortcutNoThrough", "performance", "performanceDeviceOutput"])
       $(k).onchange = () => call("settings", { [k]: $(k).checked });
+    $("display").onchange = () => call("settings", { display: Number($("display").value) });
     $("videoTransferMode").onchange = () => call("settings", { videoTransferMode: $("videoTransferMode").value });
     $("codec").onchange = () => call("settings", { codec: $("codec").value });
     for (const k of ["fps", "height"])
@@ -5295,8 +5318,12 @@ var NetworkPlayout = class {
     if (video.mode === "calibrating" || audio.mode === "calibrating") return { ...video, baselineMs: base, budgetMs: Math.max(video.budgetMs, audio.budgetMs + output), targetMs: base + reserve, targetReserveMs: reserve };
     const fresh = !this.states.has("sync"), servo = this.servo("sync"), recentBase = Math.max(video.recentBaselineMs, audio.recentBaselineMs + output), recentReserve = Math.max(video.recentRequiredReserveMs, audio.recentRequiredReserveMs);
     if (this.lowLatency) {
+      servo.policy = "latency";
       servo.goal(now, base, reserve, "low-latency-sync");
       if (servo.budget > base + reserve + 0.05) servo.fastRecoveryActive = true;
+    } else if (servo.policy === "latency") {
+      servo.goal(now, base, reserve, "quality-priority");
+      servo.policy = "quality";
     }
     let plan = servo.update(now, base, reserve, recentBase, recentReserve, span);
     const physicalFloor = Math.max(video.baselineMs, (audio.minimumBudgetMs ?? audio.baselineMs) + output);
@@ -7310,6 +7337,7 @@ function browserUiState(value) {
     },
     peerMetadata: metadata,
     capabilities: {
+      displaySwitch: !!session?.ready && !!session?.peerDisplay && metadata?.displaySwitch === true,
       codecSwitch: !!session?.ready && !!session?.peerCodec,
       presentationCredit: !!session?.ready && !!session?.peerPresentation,
       avSync: true
@@ -10254,7 +10282,7 @@ var fault = (e) => {
 };
 var micInput = "";
 var logs = new RemoteLogSender();
-var settings = { auto: true, manual: 0, codec: "h264", fps: 60, height: 0, mouseIn: false, keyboardIn: false, mute: false, avSync: false, shortcutNoThrough: false, videoTransferMode: "realtime", performance: false, performanceDeviceOutput: false };
+var settings = { auto: true, manual: 0, display: 0, codec: "h264", fps: 60, height: 0, mouseIn: false, keyboardIn: false, mute: false, avSync: false, shortcutNoThrough: false, videoTransferMode: "realtime", performance: false, performanceDeviceOutput: false };
 function updateChoices(displays) {
   if (active) active.peerMetadata = { ...active.peerMetadata, displays };
   notify();
@@ -10309,7 +10337,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     }, get preserveFrames() {
       return settings.videoTransferMode === "all-frames";
     }, stats: this.stat, sendControl: (m) => this.send(m), frame: (f) => this.frame(f), reset: () => this.resetVideo(), fail: (r) => this.close(r) });
-    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 3, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 1, remoteLogVersion: 1, auxiliaryDataVersion: 1 });
+    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, displaySwitchVersion: 1, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 3, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 1, remoteLogVersion: 1, auxiliaryDataVersion: 1 });
     this.control.onmessage = (e) => {
       try {
         if (typeof e.data !== "string" || e.data.length > 65536) throw Error("control-size");
@@ -10364,6 +10392,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     return this.grant.peer.id;
   }
   peerMetadata = {};
+  peerDisplay = false;
   peerCodec = false;
   peerPresentation = false;
   pc;
@@ -10502,6 +10531,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
       if (m.session !== this.session || m.from !== this.grant.peer.id) throw Error("hello-binding");
       if (this.ready) return;
       this.ready = true;
+      this.peerDisplay = m.displaySwitchVersion === 1;
       this.peerCodec = m.codecVersion === 1;
       this.peerAudioRoutingVersion = m.audioRoutingVersion === 1 ? 1 : 0;
       this.peerRemoteLogVersion = m.remoteLogVersion === 1 ? 1 : 0;
@@ -10567,6 +10597,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     this.playback.avSync = settings.avSync && !settings.mute;
     this.node.port.postMessage({ reset: settings.mute });
     const { avSync, performance: performance2, performanceDeviceOutput, shortcutNoThrough, ...remote } = settings;
+    if (!this.peerDisplay) delete remote.display;
     this.send({ kind: "settings", value: remote });
   }
   sendAuxiliary(packet) {
@@ -11013,6 +11044,8 @@ async function uiCall(command, value) {
         if (v !== 0 && !HEIGHTS.includes(v)) throw Error("\u89E3\u50CF\u5EA6\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
       } else if (key === "codec") {
         if (!["h264", "hevc"].includes(String(v)) || codecSupport[String(v)] === false || active?.peerMetadata?.codecSupport?.[String(v)] === false) throw Error("\u3053\u306E\u63A5\u7D9A\u3067\u306F\u672A\u5BFE\u5FDC\u3067\u3059");
+      } else if (key === "display") {
+        if (!Number.isInteger(v) || !active?.peerDisplay || !active.peerMetadata?.displaySwitch || !active.peerMetadata.displays?.some((d) => d.id === v)) throw Error("\u3053\u306E\u30E2\u30CB\u30BF\u30FC\u306B\u306F\u5207\u308A\u66FF\u3048\u3089\u308C\u307E\u305B\u3093");
       } else if (key === "videoTransferMode") {
         if (!["realtime", "all-frames"].includes(String(v))) throw Error("\u6620\u50CF\u8EE2\u9001\u65B9\u5F0F\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044");
       } else throw Error("\u3053\u306E\u8A2D\u5B9A\u306F\u6E96\u5099\u4E2D\u3067\u3059");

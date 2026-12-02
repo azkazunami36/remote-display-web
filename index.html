@@ -8,7 +8,7 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Remote Display</title>
-    <link rel="stylesheet" href="style.css?v=06bb8f2ae5015741" />
+    <link rel="stylesheet" href="style.css?v=3b31919e3b9eecc0" />
   </head>
   <body class="browser-client">
     <div id="appContent" inert>
@@ -74,7 +74,7 @@
             <label>エンコードfps<select id="fps"></select></label>
             <label>配信解像度<select id="height"></select></label>
           </div>
-          <label class="settings-field">映像転送方式<select id="videoTransferMode"><option value="realtime">低遅延優先</option><option value="all-frames">全フレーム・表示追従</option></select></label>
+          <label class="settings-field">映像転送方式<select id="videoTransferMode"><option value="realtime">低遅延優先</option><option value="all-frames">品質優先</option></select></label>
         </section>
         <section data-settings-page="input" role="tabpanel" hidden>
           <label class="toggle-row"><span>マウスイン</span><input type="checkbox" id="mouseIn"></label>
@@ -105,6 +105,6 @@
       <div class="settings-footer"><button id="refresh">映像リフレッシュ</button><button id="disconnect" class="danger">切断</button></div>
     </dialog>
     </div>
-    <script type="module" src="./client.js?v=06bb8f2ae5015741"></script>
+    <script type="module" src="./client.js?v=3b31919e3b9eecc0"></script>
   </body>
 </html>

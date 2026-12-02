@@ -1,10 +1,10 @@
 {
   "project": "dev.kazunami.imac-display-bridge",
-  "sourceCommit": "88158c544d68918884aa25fef3d38dd9831bb497",
+  "sourceCommit": "78a6d970a43e2110935d526f4cf2644670515815",
   "files": {
-    "index.html": "9eab0ab9b6bcef789409a4b45dd1bcf9f9d05f4fbd505233f747b8005a25e0ab",
+    "index.html": "ae70244028435e3503f0ea14ec8a72f5c13bd573032eadd804d06045a27c30a3",
     "style.css": "cfe1ca3965c76dbff502d5e7777655ab35cd44821082c88d8d3af9088ce02258",
-    "client.js": "f17fd316cedec2be83b37fee4db59eb5c99ec360a3782068ae24835c3f7d78fd",
+    "client.js": "5e80c26d1975711a3919be29e6a2356cab83e85e2d73e1cd03ef39dbb5717fe3",
     "audio-worklet.js": "24fddc6570455ed35bf60bc731371ec832b6835af467ca64ccba0934055499d0",
     "video-flow.wasm": "8ed89a437641baed34099ddaa6b3d5b36f2b2bd9f426af8a460bf988ed49f7a8",
     "audio-ring.wasm": "e9dbfeccb774d4a75f052f6e6438c20320f11693cc276ef2e5a6deff5a7755ff",

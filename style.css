@@ -234,6 +234,8 @@ body.viewer-settings dialog.settings-dialog{padding:0;max-height:calc(100vh - 32
 
 .clipboard-section{border:1px solid #43536b;border-radius:10px;padding:14px;margin:16px 0}.clipboard-section legend{padding:0 6px;font-weight:600}.clipboard-section progress{display:block;width:100%;margin-top:12px;accent-color:#4f9de8}.clipboard-section p{font-size:13px;overflow-wrap:anywhere;margin:8px 0 0}
 
+.drop-performance{margin-top:14px;border-top:1px solid #314157;padding-top:12px}.drop-note{font-size:11px;line-height:1.5;color:#a9b9cf;margin:6px 0 0}
+
 /* Layout additions only; theme, device list and settings come from src/style.css. */
 body.browser-client #stage {position:fixed;inset:0;margin:0;background:#080b10}
 #video {display:block;width:100%;height:100%;object-fit:contain;outline:none}
@@ -250,3 +252,8 @@ body.browser-client .fields label {min-width:min(220px,100%)}
 @media(max-width:480px){header{padding:0 18px}main{padding:20px 18px}small{display:none}.self{padding:16px}.fields button{width:100%}}
 
 .browser-performance{position:absolute;left:12px;bottom:12px;width:min(900px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:hidden;background:#131d2be8;border-radius:12px;color:#e5edf7;pointer-events:none}#viewPerformanceLegend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;font-size:11px}#viewPerformanceLegend i{display:inline-block;width:8px;height:8px;margin-right:5px}#viewPerformanceNote{padding:0 12px 12px;font-size:11px}
+
+.browser-drop-performance{position:absolute;right:12px;bottom:12px;width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:hidden;background:#131d2be8;border:1px solid #314157;border-radius:12px;color:#e5edf7;pointer-events:none}
+.browser-drop-performance[hidden]{display:none}.browser-drop-performance .drop-note{font-size:10px;color:#a9b9cf;margin:0;padding:0 12px 10px;line-height:1.4}
+@media(max-width:1100px){body.browser-viewing .browser-performance{width:min(900px,calc(100% - 24px));bottom:318px;max-height:calc(100% - 342px)}}
+@media(min-width:1101px){body.browser-viewing .browser-performance{width:min(900px,calc(100% - 488px))}}

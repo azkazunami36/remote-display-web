@@ -8,7 +8,7 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Remote Display</title>
-    <link rel="stylesheet" href="style.css?v=3667dd3cd5d86263" />
+    <link rel="stylesheet" href="style.css?v=c8d7027fef094d5e" />
   </head>
   <body class="browser-client">
     <div id="appContent" inert>
@@ -50,6 +50,7 @@
 <section id="stage" hidden aria-label="共有画面">
   <canvas id="video" tabindex="0" aria-label="接続先の画面"></canvas>
   <aside id="viewPerformancePanel" class="browser-performance" hidden><canvas id="viewPerformanceCanvas" aria-label="直近60秒の遅延内訳"></canvas><div id="viewPerformanceLegend"></div><p id="viewPerformanceNote"></p></aside>
+  <section id="viewDropPanel" class="browser-drop-performance" hidden aria-label="出力の欠落時間"></section>
   <div id="viewTools">
     <button id="deviceList" hidden>デバイスリスト</button>
     <button id="audioResume" hidden>音声を開始</button>
@@ -107,6 +108,6 @@
       <div class="settings-footer"><button id="refresh">映像リフレッシュ</button><button id="disconnect" class="danger">切断</button></div>
     </dialog>
     </div>
-    <script type="module" src="./client.js?v=3667dd3cd5d86263"></script>
+    <script type="module" src="./client.js?v=c8d7027fef094d5e"></script>
   </body>
 </html>

@@ -288,15 +288,15 @@ var require_buffer = __commonJS({
         return this.byteOffset;
       }
     });
-    function createBuffer(length) {
-      if (length > K_MAX_LENGTH) {
-        throw new RangeError('The value "' + length + '" is invalid for option "size"');
+    function createBuffer(length2) {
+      if (length2 > K_MAX_LENGTH) {
+        throw new RangeError('The value "' + length2 + '" is invalid for option "size"');
       }
-      const buf = new Uint8Array(length);
+      const buf = new Uint8Array(length2);
       Object.setPrototypeOf(buf, Buffer7.prototype);
       return buf;
     }
-    function Buffer7(arg, encodingOrOffset, length) {
+    function Buffer7(arg, encodingOrOffset, length2) {
       if (typeof arg === "number") {
         if (typeof encodingOrOffset === "string") {
           throw new TypeError(
@@ -305,10 +305,10 @@ var require_buffer = __commonJS({
         }
         return allocUnsafe(arg);
       }
-      return from(arg, encodingOrOffset, length);
+      return from(arg, encodingOrOffset, length2);
     }
     Buffer7.poolSize = 8192;
-    function from(value, encodingOrOffset, length) {
+    function from(value, encodingOrOffset, length2) {
       if (typeof value === "string") {
         return fromString(value, encodingOrOffset);
       }
@@ -321,10 +321,10 @@ var require_buffer = __commonJS({
         );
       }
       if (isInstance(value, ArrayBuffer) || value && isInstance(value.buffer, ArrayBuffer)) {
-        return fromArrayBuffer(value, encodingOrOffset, length);
+        return fromArrayBuffer(value, encodingOrOffset, length2);
       }
       if (typeof SharedArrayBuffer !== "undefined" && (isInstance(value, SharedArrayBuffer) || value && isInstance(value.buffer, SharedArrayBuffer))) {
-        return fromArrayBuffer(value, encodingOrOffset, length);
+        return fromArrayBuffer(value, encodingOrOffset, length2);
       }
       if (typeof value === "number") {
         throw new TypeError(
@@ -333,19 +333,19 @@ var require_buffer = __commonJS({
       }
       const valueOf = value.valueOf && value.valueOf();
       if (valueOf != null && valueOf !== value) {
-        return Buffer7.from(valueOf, encodingOrOffset, length);
+        return Buffer7.from(valueOf, encodingOrOffset, length2);
       }
       const b = fromObject(value);
       if (b) return b;
       if (typeof Symbol !== "undefined" && Symbol.toPrimitive != null && typeof value[Symbol.toPrimitive] === "function") {
-        return Buffer7.from(value[Symbol.toPrimitive]("string"), encodingOrOffset, length);
+        return Buffer7.from(value[Symbol.toPrimitive]("string"), encodingOrOffset, length2);
       }
       throw new TypeError(
         "The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type " + typeof value
       );
     }
-    Buffer7.from = function(value, encodingOrOffset, length) {
-      return from(value, encodingOrOffset, length);
+    Buffer7.from = function(value, encodingOrOffset, length2) {
+      return from(value, encodingOrOffset, length2);
     };
     Object.setPrototypeOf(Buffer7.prototype, Uint8Array.prototype);
     Object.setPrototypeOf(Buffer7, Uint8Array);
@@ -386,18 +386,18 @@ var require_buffer = __commonJS({
       if (!Buffer7.isEncoding(encoding)) {
         throw new TypeError("Unknown encoding: " + encoding);
       }
-      const length = byteLength(string, encoding) | 0;
-      let buf = createBuffer(length);
+      const length2 = byteLength(string, encoding) | 0;
+      let buf = createBuffer(length2);
       const actual = buf.write(string, encoding);
-      if (actual !== length) {
+      if (actual !== length2) {
         buf = buf.slice(0, actual);
       }
       return buf;
     }
     function fromArrayLike(array) {
-      const length = array.length < 0 ? 0 : checked2(array.length) | 0;
-      const buf = createBuffer(length);
-      for (let i = 0; i < length; i += 1) {
+      const length2 = array.length < 0 ? 0 : checked2(array.length) | 0;
+      const buf = createBuffer(length2);
+      for (let i = 0; i < length2; i += 1) {
         buf[i] = array[i] & 255;
       }
       return buf;
@@ -409,20 +409,20 @@ var require_buffer = __commonJS({
       }
       return fromArrayLike(arrayView);
     }
-    function fromArrayBuffer(array, byteOffset, length) {
+    function fromArrayBuffer(array, byteOffset, length2) {
       if (byteOffset < 0 || array.byteLength < byteOffset) {
         throw new RangeError('"offset" is outside of buffer bounds');
       }
-      if (array.byteLength < byteOffset + (length || 0)) {
+      if (array.byteLength < byteOffset + (length2 || 0)) {
         throw new RangeError('"length" is outside of buffer bounds');
       }
       let buf;
-      if (byteOffset === void 0 && length === void 0) {
+      if (byteOffset === void 0 && length2 === void 0) {
         buf = new Uint8Array(array);
-      } else if (length === void 0) {
+      } else if (length2 === void 0) {
         buf = new Uint8Array(array, byteOffset);
       } else {
-        buf = new Uint8Array(array, byteOffset, length);
+        buf = new Uint8Array(array, byteOffset, length2);
       }
       Object.setPrototypeOf(buf, Buffer7.prototype);
       return buf;
@@ -447,17 +447,17 @@ var require_buffer = __commonJS({
         return fromArrayLike(obj.data);
       }
     }
-    function checked2(length) {
-      if (length >= K_MAX_LENGTH) {
+    function checked2(length2) {
+      if (length2 >= K_MAX_LENGTH) {
         throw new RangeError("Attempt to allocate Buffer larger than maximum size: 0x" + K_MAX_LENGTH.toString(16) + " bytes");
       }
-      return length | 0;
+      return length2 | 0;
     }
-    function SlowBuffer(length) {
-      if (+length != length) {
-        length = 0;
+    function SlowBuffer(length2) {
+      if (+length2 != length2) {
+        length2 = 0;
       }
-      return Buffer7.alloc(+length);
+      return Buffer7.alloc(+length2);
     }
     Buffer7.isBuffer = function isBuffer(b) {
       return b != null && b._isBuffer === true && b !== Buffer7.prototype;
@@ -502,7 +502,7 @@ var require_buffer = __commonJS({
           return false;
       }
     };
-    Buffer7.concat = function concat(list2, length) {
+    Buffer7.concat = function concat(list2, length2) {
       if (!Array.isArray(list2)) {
         throw new TypeError('"list" argument must be an Array of Buffers');
       }
@@ -510,13 +510,13 @@ var require_buffer = __commonJS({
         return Buffer7.alloc(0);
       }
       let i;
-      if (length === void 0) {
-        length = 0;
+      if (length2 === void 0) {
+        length2 = 0;
         for (i = 0; i < list2.length; ++i) {
-          length += list2[i].length;
+          length2 += list2[i].length;
         }
       }
-      const buffer = Buffer7.allocUnsafe(length);
+      const buffer = Buffer7.allocUnsafe(length2);
       let pos = 0;
       for (i = 0; i < list2.length; ++i) {
         let buf = list2[i];
@@ -671,9 +671,9 @@ var require_buffer = __commonJS({
       return this;
     };
     Buffer7.prototype.toString = function toString2() {
-      const length = this.length;
-      if (length === 0) return "";
-      if (arguments.length === 0) return utf8Slice(this, 0, length);
+      const length2 = this.length;
+      if (length2 === 0) return "";
+      if (arguments.length === 0) return utf8Slice(this, 0, length2);
       return slowToString.apply(this, arguments);
     };
     Buffer7.prototype.toLocaleString = Buffer7.prototype.toString;
@@ -848,58 +848,58 @@ var require_buffer = __commonJS({
     Buffer7.prototype.lastIndexOf = function lastIndexOf(val, byteOffset, encoding) {
       return bidirectionalIndexOf(this, val, byteOffset, encoding, false);
     };
-    function hexWrite(buf, string, offset, length) {
+    function hexWrite(buf, string, offset, length2) {
       offset = Number(offset) || 0;
       const remaining = buf.length - offset;
-      if (!length) {
-        length = remaining;
+      if (!length2) {
+        length2 = remaining;
       } else {
-        length = Number(length);
-        if (length > remaining) {
-          length = remaining;
+        length2 = Number(length2);
+        if (length2 > remaining) {
+          length2 = remaining;
         }
       }
       const strLen = string.length;
-      if (length > strLen / 2) {
-        length = strLen / 2;
+      if (length2 > strLen / 2) {
+        length2 = strLen / 2;
       }
       let i;
-      for (i = 0; i < length; ++i) {
+      for (i = 0; i < length2; ++i) {
         const parsed = parseInt(string.substr(i * 2, 2), 16);
         if (numberIsNaN(parsed)) return i;
         buf[offset + i] = parsed;
       }
       return i;
     }
-    function utf8Write(buf, string, offset, length) {
-      return blitBuffer(utf8ToBytes(string, buf.length - offset), buf, offset, length);
+    function utf8Write(buf, string, offset, length2) {
+      return blitBuffer(utf8ToBytes(string, buf.length - offset), buf, offset, length2);
     }
-    function asciiWrite(buf, string, offset, length) {
-      return blitBuffer(asciiToBytes(string), buf, offset, length);
+    function asciiWrite(buf, string, offset, length2) {
+      return blitBuffer(asciiToBytes(string), buf, offset, length2);
     }
-    function base64Write(buf, string, offset, length) {
-      return blitBuffer(base64ToBytes(string), buf, offset, length);
+    function base64Write(buf, string, offset, length2) {
+      return blitBuffer(base64ToBytes(string), buf, offset, length2);
     }
-    function ucs2Write(buf, string, offset, length) {
-      return blitBuffer(utf16leToBytes(string, buf.length - offset), buf, offset, length);
+    function ucs2Write(buf, string, offset, length2) {
+      return blitBuffer(utf16leToBytes(string, buf.length - offset), buf, offset, length2);
     }
-    Buffer7.prototype.write = function write(string, offset, length, encoding) {
+    Buffer7.prototype.write = function write(string, offset, length2, encoding) {
       if (offset === void 0) {
         encoding = "utf8";
-        length = this.length;
+        length2 = this.length;
         offset = 0;
-      } else if (length === void 0 && typeof offset === "string") {
+      } else if (length2 === void 0 && typeof offset === "string") {
         encoding = offset;
-        length = this.length;
+        length2 = this.length;
         offset = 0;
       } else if (isFinite(offset)) {
         offset = offset >>> 0;
-        if (isFinite(length)) {
-          length = length >>> 0;
+        if (isFinite(length2)) {
+          length2 = length2 >>> 0;
           if (encoding === void 0) encoding = "utf8";
         } else {
-          encoding = length;
-          length = void 0;
+          encoding = length2;
+          length2 = void 0;
         }
       } else {
         throw new Error(
@@ -907,8 +907,8 @@ var require_buffer = __commonJS({
         );
       }
       const remaining = this.length - offset;
-      if (length === void 0 || length > remaining) length = remaining;
-      if (string.length > 0 && (length < 0 || offset < 0) || offset > this.length) {
+      if (length2 === void 0 || length2 > remaining) length2 = remaining;
+      if (string.length > 0 && (length2 < 0 || offset < 0) || offset > this.length) {
         throw new RangeError("Attempt to write outside buffer bounds");
       }
       if (!encoding) encoding = "utf8";
@@ -916,21 +916,21 @@ var require_buffer = __commonJS({
       for (; ; ) {
         switch (encoding) {
           case "hex":
-            return hexWrite(this, string, offset, length);
+            return hexWrite(this, string, offset, length2);
           case "utf8":
           case "utf-8":
-            return utf8Write(this, string, offset, length);
+            return utf8Write(this, string, offset, length2);
           case "ascii":
           case "latin1":
           case "binary":
-            return asciiWrite(this, string, offset, length);
+            return asciiWrite(this, string, offset, length2);
           case "base64":
-            return base64Write(this, string, offset, length);
+            return base64Write(this, string, offset, length2);
           case "ucs2":
           case "ucs-2":
           case "utf16le":
           case "utf-16le":
-            return ucs2Write(this, string, offset, length);
+            return ucs2Write(this, string, offset, length2);
           default:
             if (loweredCase) throw new TypeError("Unknown encoding: " + encoding);
             encoding = ("" + encoding).toLowerCase();
@@ -1082,9 +1082,9 @@ var require_buffer = __commonJS({
       Object.setPrototypeOf(newBuf, Buffer7.prototype);
       return newBuf;
     };
-    function checkOffset(offset, ext, length) {
+    function checkOffset(offset, ext, length2) {
       if (offset % 1 !== 0 || offset < 0) throw new RangeError("offset is not uint");
-      if (offset + ext > length) throw new RangeError("Trying to access beyond buffer length");
+      if (offset + ext > length2) throw new RangeError("Trying to access beyond buffer length");
     }
     Buffer7.prototype.readUintLE = Buffer7.prototype.readUIntLE = function readUIntLE(offset, byteLength2, noAssert) {
       offset = offset >>> 0;
@@ -1694,17 +1694,17 @@ var require_buffer = __commonJS({
         throw new errors.ERR_INVALID_ARG_TYPE(name, "number", value);
       }
     }
-    function boundsError(value, length, type) {
+    function boundsError(value, length2, type) {
       if (Math.floor(value) !== value) {
         validateNumber(value, type);
         throw new errors.ERR_OUT_OF_RANGE(type || "offset", "an integer", value);
       }
-      if (length < 0) {
+      if (length2 < 0) {
         throw new errors.ERR_BUFFER_OUT_OF_BOUNDS();
       }
       throw new errors.ERR_OUT_OF_RANGE(
         type || "offset",
-        `>= ${type ? 1 : 0} and <= ${length}`,
+        `>= ${type ? 1 : 0} and <= ${length2}`,
         value
       );
     }
@@ -1721,17 +1721,17 @@ var require_buffer = __commonJS({
     function utf8ToBytes(string, units) {
       units = units || Infinity;
       let codePoint;
-      const length = string.length;
+      const length2 = string.length;
       let leadSurrogate = null;
       const bytes = [];
-      for (let i = 0; i < length; ++i) {
+      for (let i = 0; i < length2; ++i) {
         codePoint = string.charCodeAt(i);
         if (codePoint > 55295 && codePoint < 57344) {
           if (!leadSurrogate) {
             if (codePoint > 56319) {
               if ((units -= 3) > -1) bytes.push(239, 191, 189);
               continue;
-            } else if (i + 1 === length) {
+            } else if (i + 1 === length2) {
               if ((units -= 3) > -1) bytes.push(239, 191, 189);
               continue;
             }
@@ -1801,9 +1801,9 @@ var require_buffer = __commonJS({
     function base64ToBytes(str) {
       return base64.toByteArray(base64clean(str));
     }
-    function blitBuffer(src, dst, offset, length) {
+    function blitBuffer(src, dst, offset, length2) {
       let i;
-      for (i = 0; i < length; ++i) {
+      for (i = 0; i < length2; ++i) {
         if (i + offset >= dst.length || i >= src.length) break;
         dst[i + offset] = src[i];
       }
@@ -2580,6 +2580,285 @@ var require_events2 = __commonJS({
         throw new TypeError('The "emitter" argument must be of type EventEmitter. Received type ' + typeof emitter);
       }
     }
+  }
+});
+
+// src/drop-history.ts
+function union(spans) {
+  const out = [];
+  for (const s of spans.filter((s2) => s2.end > s2.start).sort((a, b) => a.start - b.start)) {
+    const last = out.at(-1);
+    if (last && s.start <= last.end + 1e-6) last.end = Math.max(last.end, s.end);
+    else out.push({ ...s });
+  }
+  return out;
+}
+function subtract(wanted, covered) {
+  const out = [];
+  const cover = union(covered);
+  for (const s of union(wanted)) {
+    let at = s.start;
+    for (const c of cover) {
+      if (c.end <= at) continue;
+      if (c.start >= s.end) break;
+      if (c.start > at) out.push({ start: at, end: Math.min(c.start, s.end) });
+      at = Math.max(at, c.end);
+      if (at >= s.end) break;
+    }
+    if (at < s.end) out.push({ start: at, end: s.end });
+  }
+  return out;
+}
+function dropStageForPhase(phase) {
+  if (phase === "opus-decode" || phase === "audio-playout" || phase === "audio-parser" || phase === "opus-encode") return "audio";
+  if (phase === "capture-parser" || phase === "video-playout" || phase === "capture-credit-write") return "video";
+  if (phase.startsWith("rtc-") || phase.startsWith("rtp-") || phase === "native-pipe-write" || phase === "native-message" || phase === "state-ipc-send" || phase === "signal-read") return "ipc";
+  return "other";
+}
+var DROP_STAGES, finite, clip, length, DropWorkHistory, OutputDropHistory;
+var init_drop_history = __esm({
+  "src/drop-history.ts"() {
+    init_globals();
+    DROP_STAGES = [
+      ["gc", "GC\u89B3\u6E2C", "#b88bdf"],
+      ["video", "\u6620\u50CF\u30FB\u5FA9\u53F7\u7D4C\u8DEF", "#709deb"],
+      ["audio", "\u97F3\u58F0\u7D4C\u8DEF", "#89c98e"],
+      ["ipc", "IPC\u30FB\u901A\u4FE1API", "#e1ad67"],
+      ["other", "\u305D\u306E\u4ED6\u306E\u8A08\u6E2C", "#5fbab0"],
+      ["unmeasured", "\u672A\u8A08\u6E2C", "#6b778c"]
+    ];
+    finite = (v) => typeof v === "number" && Number.isFinite(v);
+    clip = (s, start, end) => ({ start: Math.max(start, s.start), end: Math.min(end, s.end) });
+    length = (s) => Math.max(0, s.end - s.start);
+    DropWorkHistory = class {
+      constructor(now = () => performance.now()) {
+        this.now = now;
+      }
+      now;
+      enabled = true;
+      lastPrune = -Infinity;
+      bins = /* @__PURE__ */ new Map();
+      versions = /* @__PURE__ */ new Map();
+      limited = /* @__PURE__ */ new Set();
+      reset() {
+        this.bins.clear();
+        this.versions.clear();
+        this.limited.clear();
+        this.lastPrune = -Infinity;
+      }
+      record(kind, start, end, depth = 0) {
+        if (!this.enabled || !finite(start) || !finite(end) || end - start < 0.05) return;
+        const oldest = Math.floor(this.now() / 1e3) - 62, newest = Math.floor(this.now() / 1e3) + 1;
+        for (let second = Math.max(oldest, Math.floor(start / 1e3)); second <= Math.min(newest, Math.floor((end - 1e-6) / 1e3)); second++) {
+          this.versions.set(second, (this.versions.get(second) ?? 0) + 1);
+          const a = this.bins.get(second) ?? [];
+          if (!this.bins.has(second)) this.bins.set(second, a);
+          a.push({ ...clip({ start, end }, second * 1e3, (second + 1) * 1e3), kind, depth });
+          if (a.length > 128) {
+            let drop = -1;
+            for (let i = 0; i < a.length; i++) if (a[i].kind !== "gc" && (drop < 0 || length(a[i]) < length(a[drop]))) drop = i;
+            a.splice(drop < 0 ? 0 : drop, 1);
+            this.limited.add(second);
+          }
+        }
+        this.prune();
+      }
+      prune() {
+        const second = Math.floor(this.now() / 1e3);
+        if (second === this.lastPrune) return;
+        this.lastPrune = second;
+        const oldest = second - 62;
+        for (const k of this.bins.keys()) if (k < oldest) {
+          this.bins.delete(k);
+          this.versions.delete(k);
+        }
+        for (const k of this.limited) if (k < oldest) this.limited.delete(k);
+      }
+      overlap(second, gaps) {
+        const values = Object.fromEntries(DROP_STAGES.map(([k]) => [k, 0])), work = this.bins.get(second) ?? [];
+        for (const gap of union(gaps)) {
+          const relevant = work.filter((w) => w.end > gap.start && w.start < gap.end), edges = [gap.start, gap.end, ...relevant.flatMap((w) => [Math.max(gap.start, w.start), Math.min(gap.end, w.end)])].sort((a, b) => a - b);
+          for (let n = 1; n < edges.length; n++) {
+            const start = edges[n - 1], end = edges[n];
+            if (end - start < 1e-6) continue;
+            const mid = (start + end) / 2;
+            let chosen;
+            for (const w of relevant) if (w.start <= mid && w.end >= mid && (!chosen || w.kind === "gc" && chosen.kind !== "gc" || chosen.kind !== "gc" && w.kind !== "gc" && (w.depth > chosen.depth || w.depth === chosen.depth && length(w) < length(chosen)))) chosen = w;
+            values[chosen?.kind ?? "unmeasured"] += end - start;
+          }
+        }
+        return values;
+      }
+    };
+    OutputDropHistory = class {
+      constructor(now = () => performance.now(), work) {
+        this.now = now;
+        this.work = work ?? new DropWorkHistory(now);
+      }
+      now;
+      audioSource;
+      work;
+      video = [];
+      audio = [];
+      audioBins = /* @__PURE__ */ new Map();
+      videoUncertain = /* @__PURE__ */ new Set();
+      videoRevision = 0;
+      audioRevision = 0;
+      videoVersions = /* @__PURE__ */ new Map();
+      videoCache = /* @__PURE__ */ new Map();
+      audioCache = /* @__PURE__ */ new Map();
+      cacheSecond = -Infinity;
+      cache;
+      audioSupported = false;
+      audioEvidenceLost = 0;
+      lastPrune = -Infinity;
+      reset() {
+        this.videoRevision++;
+        this.audioRevision++;
+        this.videoVersions.clear();
+        this.videoCache.clear();
+        this.audioCache.clear();
+        this.video = [];
+        this.audio = [];
+        this.audioBins.clear();
+        this.videoUncertain.clear();
+        this.cacheSecond = -Infinity;
+        this.cache = void 0;
+        this.audioSupported = false;
+        this.audioEvidenceLost = 0;
+        this.lastPrune = -Infinity;
+      }
+      configureVideo(fps, enabled = true, at = this.now()) {
+        const active2 = enabled && finite(fps) && fps >= 1 && fps <= 1e3, tail = this.video.at(-1), period = active2 ? 1e3 / fps : 0;
+        if (tail && tail.end === void 0 && active2 && Math.abs(tail.period - period) < 1e-5) return;
+        if (!active2 && (!tail || tail.end !== void 0)) return;
+        this.videoRevision++;
+        if (tail && tail.end === void 0) tail.end = at;
+        if (active2) this.video.push({ start: at, period, filled: /* @__PURE__ */ new Set() });
+        while (this.video.length > 128) {
+          const old = this.video.shift();
+          for (let s = Math.max(Math.floor(old.start / 1e3), Math.floor(at / 1e3) - 62); s <= Math.floor((old.end ?? at) / 1e3); s++) this.videoUncertain.add(s);
+        }
+      }
+      configureAudio(enabled, at = this.now()) {
+        const tail = this.audio.at(-1);
+        if (tail && tail.end === void 0) {
+          if (enabled) return;
+          this.audioRevision++;
+          tail.end = at;
+        } else if (enabled) {
+          this.audioRevision++;
+          this.audio.push({ start: at });
+        }
+        ;
+        if (this.audio.length > 128) this.audio.shift();
+      }
+      presented(at, id2) {
+        if (!finite(at)) return;
+        let e;
+        for (let i = this.video.length - 1; i >= 0; i--) {
+          const row2 = this.video[i];
+          if (at >= row2.start - row2.period / 2 && at < (row2.end ?? Infinity)) {
+            e = row2;
+            break;
+          }
+        }
+        if (!e) return;
+        if (finite(id2)) {
+          const n = id2 >>> 0;
+          if (e.lastId !== void 0 && (n - e.lastId >>> 0 > 2147483647 || e.lastId === n)) return;
+          e.lastId = n;
+        }
+        const slot = Math.max(0, Math.round((at - e.start) / e.period));
+        if (at < this.now() - 63e3 || at > this.now() + 2e3) return;
+        if (!e.filled.has(slot)) {
+          e.filled.add(slot);
+          const a = e.start + slot * e.period, b = a + e.period;
+          for (let s = Math.floor(a / 1e3); s <= Math.floor((b - 1e-6) / 1e3); s++) this.videoVersions.set(s, (this.videoVersions.get(s) ?? 0) + 1);
+        }
+        this.prune();
+      }
+      outputSpans(spans, lost = 0) {
+        this.audioSupported = true;
+        this.audioEvidenceLost = Math.max(this.audioEvidenceLost, lost || 0);
+        for (const span of spans) {
+          if (span.unknown) continue;
+          if (!finite(span.start) || !finite(span.end) || span.end < span.start || span.end - span.start > 1e3) continue;
+          const oldest = Math.floor(this.now() / 1e3) - 62;
+          for (let s = Math.max(oldest, Math.floor(span.start / 1e3)); s <= Math.min(Math.floor(this.now() / 1e3) + 1, Math.floor((span.end - 1e-6) / 1e3)); s++) {
+            const bin = this.audioBins.get(s) ?? { valid: [], missing: [], priming: [], limited: false, version: 0 };
+            this.audioBins.set(s, bin);
+            bin.version++;
+            const list2 = span.priming ? bin.priming : span.missing ? bin.missing : bin.valid, c = clip(span, s * 1e3, (s + 1) * 1e3), last = list2.at(-1);
+            if (last && c.start <= last.end + 1e-6) last.end = Math.max(last.end, c.end);
+            else list2.push(c);
+            if (list2.length > 256) {
+              list2.shift();
+              bin.limited = true;
+            }
+          }
+        }
+        this.prune();
+      }
+      prune() {
+        const second = Math.floor(this.now() / 1e3);
+        if (second === this.lastPrune) return;
+        this.lastPrune = second;
+        const oldest = (second - 62) * 1e3;
+        this.video = this.video.filter((e) => (e.end ?? Infinity) >= oldest);
+        for (const e of this.video) for (const n of e.filled) if (e.start + (n + 1) * e.period < oldest) e.filled.delete(n);
+        this.audio = this.audio.filter((e) => (e.end ?? Infinity) >= oldest);
+        for (const k of this.audioBins.keys()) if (k < second - 62) this.audioBins.delete(k);
+        for (const k of this.videoUncertain) if (k < second - 62) this.videoUncertain.delete(k);
+        for (const map of [this.videoVersions, this.videoCache, this.audioCache]) for (const k of map.keys()) if (k < second - 62) map.delete(k);
+        this.work.prune();
+      }
+      videoPoint(second) {
+        const key = `${this.videoRevision}:${this.videoVersions.get(second) || 0}:${this.work.versions.get(second) || 0}`, cached = this.videoCache.get(second);
+        if (cached?.key === key) return cached.value;
+        const start = second * 1e3, end = start + 1e3, gaps = [];
+        let activeMs = 0, expected = 0, presented = 0, fps = 0;
+        for (const e of this.video) {
+          const a = Math.max(start, e.start), b = Math.min(end, e.end ?? Infinity);
+          if (b <= a) continue;
+          activeMs += b - a;
+          fps = 1e3 / e.period;
+          const first = Math.max(0, Math.floor((a - e.start) / e.period)), last = Math.ceil((b - e.start) / e.period - 1e-8) - 1;
+          for (let n = first; n <= last; n++) {
+            const slot = clip({ start: e.start + n * e.period, end: e.start + (n + 1) * e.period }, a, b), weight = length(slot) / e.period;
+            expected += weight;
+            if (e.filled.has(n)) presented += weight;
+            else gaps.push(slot);
+          }
+        }
+        const missingMs = union(gaps).reduce((n, s) => n + length(s), 0);
+        const value = { activeMs, expected, presented, fps, missingMs, parts: this.work.overlap(second, gaps), measurementLimited: this.videoUncertain.has(second) || this.work.limited.has(second), available: !this.videoUncertain.has(second), method: "scheduled-presentation-slots" };
+        this.videoCache.set(second, { key, value });
+        return value;
+      }
+      audioPoint(second) {
+        if (this.audioSource) return this.audioSource.audioPoint(second);
+        const key = `${this.audioRevision}:${this.audioBins.get(second)?.version || 0}:${this.work.versions.get(second) || 0}:${this.audioSupported}`, cached = this.audioCache.get(second);
+        if (cached?.key === key) return cached.value;
+        const start = second * 1e3, end = start + 1e3, active2 = union(this.audio.map((e) => clip({ start: e.start, end: e.end ?? end }, start, end))), bin = this.audioBins.get(second), valid = subtract(bin?.valid ?? [], bin?.missing ?? []), gaps = subtract(active2, [...valid, ...bin?.priming ?? []]), knownMissing = union((bin?.missing ?? []).flatMap((s) => active2.map((a) => clip(s, a.start, a.end))));
+        const missingMs = gaps.reduce((n, s) => n + length(s), 0), measuredMissingMs = Math.min(missingMs, knownMissing.reduce((n, s) => n + length(s), 0));
+        const value = { activeMs: active2.reduce((n, s) => n + length(s), 0), missingMs, measuredMissingMs, unobservedMs: Math.max(0, missingMs - measuredMissingMs), parts: this.work.overlap(second, gaps), measurementLimited: bin?.limited === true || this.work.limited.has(second), available: this.audioSupported && missingMs - measuredMissingMs < 0.25, method: "native-pcm-output-spans" };
+        this.audioCache.set(second, { key, value });
+        return value;
+      }
+      state() {
+        this.prune();
+        const second = Math.floor((this.now() - 200) / 1e3);
+        if (second === this.cacheSecond) return this.cache;
+        this.cacheSecond = second;
+        const points = Array.from({ length: 60 }, (_, i) => {
+          const s = second - 60 + i;
+          return { second: s, video: this.videoPoint(s), audio: this.audioPoint(s) };
+        }), stages3 = DROP_STAGES.map(([key, label, color]) => ({ key, label, color }));
+        const compact = { version: 1, second, video: points.flatMap((p) => DROP_STAGES.map(([k]) => p.video.parts[k])), audio: points.flatMap((p) => DROP_STAGES.map(([k]) => p.audio.parts[k])), videoState: points.map((p) => p.video.activeMs === 0 ? 0 : p.video.available ? 1 : 2), audioState: points.map((p) => p.audio.activeMs === 0 ? 0 : p.audio.available ? 1 : 2), videoScaleMs: Math.max(16.667, ...points.map((p) => p.video.missingMs)), audioScaleMs: Math.max(10, ...points.map((p) => p.audio.missingMs)), videoFps: points.at(-1).video.fps, videoMissingMs: points.at(-1).video.missingMs, audioMissingMs: points.at(-1).audio.missingMs };
+        return this.cache = { second, windowSeconds: 60, updateSeconds: 1, settleMs: 200, aggregation: "missing-scheduled-output-time", stages: stages3, points, compact, audioEvidenceLost: this.audioEvidenceLost, note: "\u68D2\uFF1D\u6B20\u3051\u305F\u4E88\u5B9A\u51FA\u529B\u6642\u9593\u3002\u8272\uFF1D\u305D\u306E\u6642\u9593\u3068\u91CD\u306A\u3063\u305F\u8A08\u6E2C\u533A\u9593\uFF08\u5F85\u3061\u3092\u542B\u307F\u3001\u539F\u56E0\u3092\u65AD\u5B9A\u3057\u307E\u305B\u3093\uFF09\u3002\u7070\uFF1D\u672A\u8A08\u6E2C\u3002\u6620\u50CF\u306F\u8868\u793A\u6642\u523B\u306E\u4E88\u5B9A\u67A0\u3001\u97F3\u58F0\u306Fnative\u306E\u5B9FPCM\u51FA\u529B\u4E0D\u8DB3\u3068\u51FA\u529B\u5831\u544A\u306E\u306A\u3044\u6642\u9593\u3002" };
+      }
+    };
   }
 });
 
@@ -4009,10 +4288,125 @@ var require_opusscript = __commonJS({
   }
 });
 
-// src/performance-ui.ts
-function drawPerformance(data, force = false, prefix = "") {
+// src/drop-ui.ts
+function drawDropPerformance(data, force = false, prefix = "") {
+  const id2 = (name) => prefix ? prefix + name[0].toUpperCase() + name.slice(1) : name;
+  let panel = document.getElementById(id2("dropPanel"));
+  if (!panel) {
+    const parent = document.getElementById(id2("performancePanel"));
+    if (!parent) return;
+    panel = document.createElement("section");
+    panel.id = id2("dropPanel");
+    panel.className = "drop-performance";
+    parent.append(panel);
+  }
   const cache = surfaces.get(prefix) ?? { data: null };
   surfaces.set(prefix, cache);
+  cache.data = data;
+  panel.hidden = !data;
+  if (!data) {
+    cache.key = void 0;
+    return;
+  }
+  const key = String(data.second ?? "") + ":" + JSON.stringify([data.videoMissingMs, data.audioMissingMs, data.videoState?.at(-1), data.audioState?.at(-1)]);
+  if (!force && cache.key === key) return;
+  cache.key = key;
+  let canvas2 = panel.querySelector("canvas");
+  if (!canvas2) {
+    canvas2 = document.createElement("canvas");
+    canvas2.id = id2("dropCanvas");
+    canvas2.setAttribute("role", "img");
+    canvas2.setAttribute("aria-label", "\u76F4\u8FD160\u79D2\u306E\u6620\u50CF\u30FB\u97F3\u58F0\u306E\u6B20\u3051\u305F\u51FA\u529B\u6642\u9593");
+    panel.append(canvas2);
+    const note = document.createElement("p");
+    note.id = id2("dropNote");
+    note.className = "drop-note";
+    note.textContent = "\u68D2\uFF1D\u6B20\u3051\u305F\u4E88\u5B9A\u51FA\u529B\u6642\u9593\u3002\u8272\uFF1D\u540C\u6642\u306B\u89B3\u6E2C\u3057\u305F\u51E6\u7406\u533A\u9593\uFF08\u5F85\u3061\u3092\u542B\u307F\u3001\u539F\u56E0\u306F\u65AD\u5B9A\u3057\u307E\u305B\u3093\uFF09\u3002\u7070\uFF1D\u672A\u8A08\u6E2C\u3002\u97F3\u58F0\u306FPCM\u4F9B\u7D66\u4E0D\u8DB3\u3002";
+    panel.append(note);
+  }
+  const ctx2 = canvas2.getContext?.("2d");
+  if (!ctx2) return;
+  const width = Math.max(300, panel.clientWidth || 760), height = 264, ratio = window.devicePixelRatio || 1;
+  canvas2.width = width * ratio;
+  canvas2.height = height * ratio;
+  canvas2.style.width = "100%";
+  canvas2.style.height = height + "px";
+  ctx2.scale(ratio, ratio);
+  ctx2.fillStyle = "#131d2b";
+  ctx2.fillRect(0, 0, width, height);
+  ctx2.font = "12px system-ui";
+  ctx2.fillStyle = "#e5edf7";
+  ctx2.fillText("\u30D5\u30EC\u30FC\u30E0\u30C9\u30ED\u30C3\u30D7\u5185\u8A33 \xB7 \u76F4\u8FD160\u79D2 / 1\u79D2\u3054\u3068", 12, 22);
+  for (const [lane, index] of [["video", 0], ["audio", 1]]) {
+    const values = data[lane] ?? [], states = data[lane + "State"] ?? [], scale = Math.max(lane === "video" ? 16.667 : 10, Number(data[lane + "ScaleMs"]) || 0), top = 44 + index * 91, x = 48, w = width - 60, h = 55;
+    const status2 = states.at(-1), current = Number(data[lane + "MissingMs"]) || 0;
+    ctx2.fillStyle = "#dae5f5";
+    ctx2.fillText((lane === "video" ? "\u6620\u50CF" : "\u97F3\u58F0") + (status2 === 0 ? " \xB7 \u5F85\u6A5F\u4E2D" : status2 === 2 ? " \xB7 \u51FA\u529B\u8A08\u6E2C\u5F85\u3061" : ` \xB7 \u6B20\u843D ${current.toFixed(1)}ms`), 12, top);
+    for (let n = 0; n < 3; n++) {
+      const y = top + 10 + h - n * h / 2;
+      ctx2.strokeStyle = "#314157";
+      ctx2.beginPath();
+      ctx2.moveTo(x, y);
+      ctx2.lineTo(x + w, y);
+      ctx2.stroke();
+      ctx2.fillStyle = "#a9b9cf";
+      ctx2.fillText((scale * n / 2).toFixed(scale < 20 ? 1 : 0) + "ms", 0, y + 4);
+    }
+    for (let i = 0; i < 60; i++) {
+      if (states[i] === 0) continue;
+      let bottom = top + 10 + h;
+      for (let s = 0; s < DROP_STAGES.length; s++) {
+        const value = Number(values[i * 6 + s]);
+        if (!Number.isFinite(value) || value <= 0) continue;
+        const bar = Math.min(h, value / scale * h);
+        ctx2.fillStyle = DROP_STAGES[s][2];
+        ctx2.fillRect(x + i * w / 60, bottom - bar, Math.max(1, w / 60 - 1), bar);
+        bottom -= bar;
+      }
+      if (states[i] === 2) {
+        ctx2.strokeStyle = "#a9b9cf";
+        ctx2.beginPath();
+        ctx2.moveTo(x + i * w / 60, top + 12);
+        ctx2.lineTo(x + (i + 1) * w / 60 - 1, top + 16);
+        ctx2.stroke();
+      }
+    }
+    ctx2.fillStyle = "#a9b9cf";
+    ctx2.fillText("\u221260\u79D2", x, top + h + 27);
+    ctx2.fillText("\u73FE\u5728", x + w - 25, top + h + 27);
+  }
+  const rows = width < 560 ? 2 : 1;
+  let col = 0, row2 = 0;
+  for (const [, label, color] of DROP_STAGES) {
+    const step = width / (rows === 2 ? 3 : 6);
+    ctx2.fillStyle = color;
+    ctx2.fillRect(12 + col * step, 237 + row2 * 15, 7, 7);
+    ctx2.fillStyle = "#c4d2e4";
+    ctx2.font = "10px system-ui";
+    ctx2.fillText(label, 23 + col * step, 244 + row2 * 15);
+    if (++col === (rows === 2 ? 3 : 6)) {
+      row2++;
+      col = 0;
+    }
+  }
+}
+var surfaces;
+var init_drop_ui = __esm({
+  "src/drop-ui.ts"() {
+    init_globals();
+    init_drop_history();
+    surfaces = /* @__PURE__ */ new Map();
+    window.addEventListener("resize", () => {
+      for (const [prefix, cache] of surfaces) if (cache.data) drawDropPerformance(cache.data, true, prefix);
+    });
+  }
+});
+
+// src/performance-ui.ts
+function drawPerformance(data, force = false, prefix = "") {
+  if (!prefix) drawDropPerformance(data?.dropGraph, force, prefix);
+  const cache = surfaces2.get(prefix) ?? { data: null };
+  surfaces2.set(prefix, cache);
   const field = (id2) => document.getElementById(prefix ? prefix + id2[0].toUpperCase() + id2.slice(1) : id2);
   const panel = field("performancePanel"), canvas2 = field("performanceCanvas");
   if (!panel || !canvas2) return;
@@ -4101,13 +4495,14 @@ function drawPerformance(data, force = false, prefix = "") {
   const note = field("performanceNote");
   if (note) note.textContent = data.note + " \u672A\u8A08\u6E2C: " + data.unmeasured.join("\u30FB");
 }
-var surfaces;
+var surfaces2;
 var init_performance_ui = __esm({
   "src/performance-ui.ts"() {
     init_globals();
-    surfaces = /* @__PURE__ */ new Map();
+    init_drop_ui();
+    surfaces2 = /* @__PURE__ */ new Map();
     window.addEventListener("resize", () => {
-      for (const [prefix, cache] of surfaces) if (cache.data) drawPerformance(cache.data, true, prefix);
+      for (const [prefix, cache] of surfaces2) if (cache.data) drawPerformance(cache.data, true, prefix);
     });
   }
 });
@@ -4274,12 +4669,12 @@ function renderAudioRouting(s) {
 function render(s) {
   state = s;
   renderAudioRouting(s);
-  const clip = s.clipboard || {};
-  $("clipboardSend").disabled = $("clipboardReceive").disabled = !clip.available || clip.busy;
-  $("clipboardCancel").disabled = !clip.cancelable;
+  const clip2 = s.clipboard || {};
+  $("clipboardSend").disabled = $("clipboardReceive").disabled = !clip2.available || clip2.busy;
+  $("clipboardCancel").disabled = !clip2.cancelable;
   for (const [key2, section] of [["send", "Send"], ["receive", "Receive"]]) {
-    const v = clip[key2] || {};
-    $("clipboard" + section + "Status").textContent = clip.available ? clipboardStatus(v) : "\u63A5\u7D9A\u5148\u3068\u3053\u306E\u30A2\u30D7\u30EA\u306E\u5BFE\u5FDC\u304C\u5FC5\u8981\u3067\u3059";
+    const v = clip2[key2] || {};
+    $("clipboard" + section + "Status").textContent = clip2.available ? clipboardStatus(v) : "\u63A5\u7D9A\u5148\u3068\u3053\u306E\u30A2\u30D7\u30EA\u306E\u5BFE\u5FDC\u304C\u5FC5\u8981\u3067\u3059";
     $("clipboard" + section + "Progress").max = Math.max(1, v.total || 0);
     $("clipboard" + section + "Progress").value = v.done || 0;
   }
@@ -4575,6 +4970,12 @@ var init_renderer = __esm({
 // src/browser/client.ts
 init_globals();
 
+// src/remote-keymap.ts
+init_globals();
+function browserKeyPlatform(platform) {
+  return /^Mac/.test(platform) ? "darwin" : /^Win/.test(platform) ? "win32" : /^Linux/.test(platform) ? "linux" : void 0;
+}
+
 // src/video/progress.ts
 init_globals();
 var stages = ["received", "decoded", "presented", "skipped", "blocked", "resets"];
@@ -4641,6 +5042,7 @@ var empty_default = { join: audioExecutable3 };
 
 // src/performance.ts
 init_globals();
+init_drop_history();
 function mapHostClock(sourceMs, clock, localMono, localWall) {
   if (!clock?.known || clock.stable === false || ![sourceMs, clock.localMinusRemoteMs, localMono, localWall].every(Number.isFinite)) return void 0;
   return { localMs: sourceMs + clock.localMinusRemoteMs + localMono - localWall, uncertaintyMs: Math.max(0, Number.isFinite(clock.uncertaintyMs) ? clock.uncertaintyMs : Number.isFinite(clock.rttMedianMs) ? clock.rttMedianMs / 2 : 0), offsetMs: clock.localMinusRemoteMs, sourceMs };
@@ -4674,11 +5076,12 @@ var PERFORMANCE_STAGES = [
   ["audioPitch", "\u97F3\u7A0B\u7DAD\u6301\u63A8\u5B9A", "audio", "#db647f"],
   ["audioOutput", "\u6A5F\u5668\u51FA\u529B\u63A8\u5B9A", "audio", "#d6dd75"]
 ];
-var finite = (v) => typeof v === "number" && Number.isFinite(v);
+var finite2 = (v) => typeof v === "number" && Number.isFinite(v);
 var PerformanceHistory = class {
   constructor(now = () => performance.now(), wall = traceNow) {
     this.now = now;
     this.wall = wall;
+    this.drops = new OutputDropHistory(now);
   }
   now;
   wall;
@@ -4691,7 +5094,9 @@ var PerformanceHistory = class {
   groups = /* @__PURE__ */ new Map();
   counters = {};
   lastRejected;
+  drops;
   reset(enabled = this.enabled) {
+    this.drops.reset();
     this.enabled = enabled;
     this.origin = Math.floor(this.now() / 1e3);
     this.points.clear();
@@ -4749,8 +5154,8 @@ var PerformanceHistory = class {
         c.startLocalMs += delta;
         c.totalMs -= delta;
         c.values[net] = Math.max(0, c.values[net] - delta);
-        if (finite(c.targetMs)) c.targetMs -= delta;
-        if (finite(c.desiredTargetMs)) c.desiredTargetMs -= delta;
+        if (finite2(c.targetMs)) c.targetMs -= delta;
+        if (finite2(c.desiredTargetMs)) c.desiredTargetMs -= delta;
         this.choose(point, lane);
       }
     }
@@ -4765,7 +5170,7 @@ var PerformanceHistory = class {
     point.best[lane] = copy;
   }
   mappedStart(mapped, received, hostTotal) {
-    if (!mapped || ![mapped.localMs, mapped.uncertaintyMs].every(finite)) return void 0;
+    if (!mapped || ![mapped.localMs, mapped.uncertaintyMs].every(finite2)) return void 0;
     const latest = received - hostTotal, over = mapped.localMs - latest;
     if (over > mapped.uncertaintyMs + 0.05) {
       this.reject("hostClockInconsistent");
@@ -4773,15 +5178,15 @@ var PerformanceHistory = class {
     }
     return { ...mapped, localMs: Math.min(mapped.localMs, latest), clampedMs: Math.max(0, over) };
   }
-  videoReceived(id2, host, completed, released, budget, mapped) {
+  videoReceived(id2, host, completed, released, budget, mapped, receiveTiming) {
     if (!this.enabled) return;
-    if (!host || host.v !== 3 || !finite(host.m) || !host.host || ![completed, released, ...Object.values(host.host)].every(finite) || Object.values(host.host).some((v) => v < 0)) {
+    if (!host || host.v !== 3 || !finite2(host.m) || !host.host || ![completed, released, ...Object.values(host.host)].every(finite2) || Object.values(host.host).some((v) => v < 0)) {
       this.reject();
       return;
     }
     const parts = { ...host.host }, hostTotal = Object.values(parts).reduce((a, b) => a + b, 0);
     const e = this.expected("v:" + host.gen, host.m, completed, hostTotal, budget);
-    this.put("v:" + id2, { id: id2, group: e.g, tick: host.m, parts, hostTotal, completed, released, mapped: this.mappedStart(mapped, completed, hostTotal) });
+    this.put("v:" + id2, { id: id2, group: e.g, tick: host.m, parts, hostTotal, completed, released, mapped: this.mappedStart(mapped, completed, hostTotal), receiveTrainMs: finite2(receiveTiming?.trainMs) ? receiveTiming.trainMs : void 0, receiveAssemblyMs: finite2(receiveTiming?.assemblyMs) ? receiveTiming.assemblyMs : void 0 });
   }
   videoQueued(id2, at, planned, decodeBudget = 0, desiredPresentation) {
     const p = this.pending.get("v:" + id2);
@@ -4803,16 +5208,16 @@ var PerformanceHistory = class {
   videoPresented(id2, at, viewerVisible) {
     const key = "v:" + id2, p = this.pending.get(key);
     this.pending.delete(key);
-    if (!p || !finite(p.decodeStart)) {
+    if (!p || !finite2(p.decodeStart)) {
       if (this.enabled) this.reject();
       return;
     }
     const start = p.mapped?.localMs ?? p.group.local + (p.tick - p.group.source), intent = Math.max(0, Math.min(p.decodeStart - p.released, (p.planned ?? p.released) - p.released));
-    const stages3 = { ...p.parts, transport: Math.max(0, p.completed - start - p.hostTotal), reference: p.released - p.completed, videoWait: intent, clientWait: p.decodeStart - p.released - intent, decode: (finite(p.decoded) ? Math.max(p.decodeStart, Math.min(at, p.decoded)) : at) - p.decodeStart, videoPresentWait: finite(p.decoded) ? at - Math.max(p.decodeStart, Math.min(at, p.decoded)) : 0 };
-    this.complete("video", id2, start, at, stages3, { viewerVisible, desiredTargetMs: finite(p.desiredPresentation) ? p.desiredPresentation - start : void 0, targetMs: finite(p.desiredPresentation) ? p.desiredPresentation - start : finite(p.planned) ? p.planned + (p.decodeBudget ?? 0) - start : void 0, group: p.group.key, sourceTick: p.tick, hostTotalMs: p.hostTotal, timingBasis: p.mapped ? "host-clock" : "anchored-expected", clockUncertaintyMs: p.mapped?.uncertaintyMs, clockClampedMs: p.mapped?.clampedMs, estimated: true });
+    const stages3 = { ...p.parts, transport: Math.max(0, p.completed - start - p.hostTotal), reference: p.released - p.completed, videoWait: intent, clientWait: p.decodeStart - p.released - intent, decode: (finite2(p.decoded) ? Math.max(p.decodeStart, Math.min(at, p.decoded)) : at) - p.decodeStart, videoPresentWait: finite2(p.decoded) ? at - Math.max(p.decodeStart, Math.min(at, p.decoded)) : 0 };
+    this.complete("video", id2, start, at, stages3, { viewerVisible, desiredTargetMs: finite2(p.desiredPresentation) ? p.desiredPresentation - start : void 0, targetMs: finite2(p.desiredPresentation) ? p.desiredPresentation - start : finite2(p.planned) ? p.planned + (p.decodeBudget ?? 0) - start : void 0, group: p.group.key, sourceTick: p.tick, hostTotalMs: p.hostTotal, receiveTrainMs: p.receiveTrainMs, receiveAssemblyMs: p.receiveAssemblyMs, timingBasis: p.mapped ? "host-clock" : "anchored-expected", clockUncertaintyMs: p.mapped?.uncertaintyMs, clockClampedMs: p.mapped?.clampedMs, estimated: true });
   }
   audioReceived(id2, tick, host, received, budget, mapped) {
-    if (!this.enabled || !host || ![id2, tick, received, ...Object.values(host)].every(finite) || Object.values(host).some((v) => v < 0)) return;
+    if (!this.enabled || !host || ![id2, tick, received, ...Object.values(host)].every(finite2) || Object.values(host).some((v) => v < 0)) return;
     const parts = { ...host }, hostTotal = Object.values(parts).reduce((a, b) => a + b, 0);
     const e = this.expected("a:0", tick, received, hostTotal, budget);
     this.put("a:" + id2, { id: id2, group: e.g, tick, parts, hostTotal, received, mapped: this.mappedStart(mapped, received, hostTotal) });
@@ -4840,26 +5245,26 @@ var PerformanceHistory = class {
   audioRendered(m) {
     const key = "a:" + m.traceId, p = this.pending.get(key);
     this.pending.delete(key);
-    if (!p || ![p.decodeStart, p.decodeEnd, p.sent, m.nativeReceivedMs, m.pushedMs, m.renderLocalMs, m.pitchMs, m.outputMs].every(finite)) {
+    if (!p || ![p.decodeStart, p.decodeEnd, p.sent, m.nativeReceivedMs, m.pushedMs, m.renderLocalMs, m.pitchMs, m.outputMs].every(finite2)) {
       if (this.enabled) this.reject();
       return;
     }
     const start = p.mapped?.localMs ?? p.group.local + (p.tick - p.group.source);
     let native = { audioLegacy: m.renderLocalMs - p.decodeEnd };
-    if (finite(m.processingStartMs) && p.sent >= p.decodeEnd && m.pushedMs >= m.nativeReceivedMs && m.renderLocalMs >= m.processingStartMs) {
+    if (finite2(m.processingStartMs) && p.sent >= p.decodeEnd && m.pushedMs >= m.nativeReceivedMs && m.renderLocalMs >= m.processingStartMs) {
       const received = Math.max(p.sent, Math.min(m.renderLocalMs, m.nativeReceivedMs)), processing = Math.max(received, Math.min(m.renderLocalMs, m.processingStartMs)), pushed = Math.max(processing, Math.min(m.renderLocalMs, m.pushedMs));
       const uncertainty = Math.max(0, m.nativeClockUncertaintyMs || 0) + 0.05;
       if (Math.max(Math.abs(received - m.nativeReceivedMs), Math.abs(processing - m.processingStartMs), Math.abs(pushed - m.pushedMs)) <= uncertainty) {
-        const observed = finite(m.renderObservedLocalMs) ? Math.max(pushed, Math.min(m.renderLocalMs, m.renderObservedLocalMs)) : m.renderLocalMs;
+        const observed = finite2(m.renderObservedLocalMs) ? Math.max(pushed, Math.min(m.renderLocalMs, m.renderObservedLocalMs)) : m.renderLocalMs;
         native = { audioIpc: received - p.sent, audioNativeQueue: processing - received, audioNative: pushed - processing, audioBuffer: p.sent - p.decodeEnd + (observed - pushed), audioRenderAhead: m.renderLocalMs - observed };
       }
     }
-    this.complete("audio", m.traceId, start, m.renderLocalMs + m.pitchMs + m.outputMs, { ...p.parts, audioTransport: Math.max(0, p.received - start - p.hostTotal), audioWait: p.decodeStart - p.received, audioDecode: p.decodeEnd - p.decodeStart, ...native, audioPitch: m.pitchMs, audioOutput: m.outputMs }, { estimated: true, group: p.group.key, sourceTick: p.tick, timingBasis: p.mapped ? "host-clock" : "anchored-expected", clockUncertaintyMs: p.mapped?.uncertaintyMs, clockClampedMs: p.mapped?.clampedMs, desiredTargetMs: finite(p.desiredOutput) ? p.desiredOutput - start : void 0, targetMs: finite(p.plannedOutput) ? p.plannedOutput - start : void 0 });
+    this.complete("audio", m.traceId, start, m.renderLocalMs + m.pitchMs + m.outputMs, { ...p.parts, audioTransport: Math.max(0, p.received - start - p.hostTotal), audioWait: p.decodeStart - p.received, audioDecode: p.decodeEnd - p.decodeStart, ...native, audioPitch: m.pitchMs, audioOutput: m.outputMs }, { estimated: true, group: p.group.key, sourceTick: p.tick, timingBasis: p.mapped ? "host-clock" : "anchored-expected", clockUncertaintyMs: p.mapped?.uncertaintyMs, clockClampedMs: p.mapped?.clampedMs, desiredTargetMs: finite2(p.desiredOutput) ? p.desiredOutput - start : void 0, targetMs: finite2(p.plannedOutput) ? p.plannedOutput - start : void 0 });
   }
   complete(lane, id2, start, end, values, extra = {}) {
     if (!this.enabled) return;
     const total = end - start, sum = Object.values(values).reduce((n, v) => n + v, 0);
-    if (![start, end, total, ...Object.values(values)].every(finite) || Object.values(values).some((v) => v < 0) || total < 0 || Math.abs(sum - total) > 0.02) {
+    if (![start, end, total, ...Object.values(values)].every(finite2) || Object.values(values).some((v) => v < 0) || total < 0 || Math.abs(sum - total) > 0.02) {
       this.reject("clockOrTraceInvalid");
       for (const [k, v] of Object.entries(values)) if (v < 0) this.reject("negative_" + k);
       this.lastRejected = { lane, id: id2, start, end, total, sum, values };
@@ -4875,7 +5280,7 @@ var PerformanceHistory = class {
     this.recordPoint(this.points, bin, lane, id2, start, end, values, extra);
     if (lane === "audio") {
       const output = values.audioOutput || 0, appEnd = end - output, appSecond = Math.floor((this.now() - (this.wall() - appEnd)) / 1e3), appExtra = { ...extra, totalWithDeviceMs: total, hiddenDeviceOutputMs: output };
-      for (const key of ["targetMs", "desiredTargetMs"]) if (finite(appExtra[key])) appExtra[key] = Math.max(0, appExtra[key] - output);
+      for (const key of ["targetMs", "desiredTargetMs"]) if (finite2(appExtra[key])) appExtra[key] = Math.max(0, appExtra[key] - output);
       this.recordPoint(this.applicationPoints, appSecond, lane, id2, start, appEnd, { ...values, audioOutput: 0 }, appExtra);
     }
     this.prune();
@@ -4890,7 +5295,8 @@ var PerformanceHistory = class {
     if (!point.candidates) point.candidates = {};
     if (!point.candidates[lane]) point.candidates[lane] = /* @__PURE__ */ new Map();
     const candidates = point.candidates[lane], group = extra.group ?? lane, old = candidates.get(group), total = end - start;
-    if (!old || total > old.totalMs) candidates.set(group, { id: id2, totalMs: total, startLocalMs: start, presentLocalMs: end, ...extra, values: { ...values } });
+    if (old && total <= old.totalMs) return;
+    candidates.set(group, { id: id2, totalMs: total, startLocalMs: start, presentLocalMs: end, ...extra, values: { ...values } });
     while (candidates.size > 16) {
       candidates.delete(candidates.keys().next().value);
       this.reject("traceEvicted");
@@ -4925,7 +5331,7 @@ var PerformanceHistory = class {
     if (!this.enabled) return void 0;
     this.prune();
     const second = Math.floor(this.now() / 1e3);
-    return { windowSeconds: 60, updateSeconds: 1, aggregation: "largest-complete-frame", elapsedSeconds: Math.max(0, second - this.origin), includeDeviceOutput, stages: PERFORMANCE_STAGES.filter(([key]) => (includeDeviceOutput || key !== "audioOutput") && (key !== "audioPitch" || [...this.points.values()].some((p) => (p.values.audioPitch || 0) > 0)) && (key !== "audioLegacy" || [...this.points.values()].some((p) => finite(p.values.audioLegacy)))).map(([key, label, lane, color]) => ({ key, label, lane, color })), points: Array.from({ length: 60 }, (_, i) => ({ second: second - 59 + i, ...this.viewPoint(second - 59 + i, includeDeviceOutput) })), counters: this.counters, lastRejectedTrace: this.lastRejected, pendingTraces: this.pending.size, unmeasured: ["\u30D1\u30CD\u30EB\u306E\u8D70\u67FB\u30FB\u767A\u5149", "\u6A5F\u5668\u306E\u5B9F\u97F3\u97FF\u9045\u5EF6"], basis: "host-capture-clock-with-anchored-fallback", note: "\u30DB\u30B9\u30C8\u306E\u5B9F\u53D6\u5F97\u6642\u523B\u30924\u70B9\u8A08\u6E2C\u306E\u6642\u523B\u5DEE\u3067\u30AF\u30E9\u30A4\u30A2\u30F3\u30C8\u306E\u5358\u8ABF\u6642\u8A08\u3078\u5BFE\u5FDC\u3002\u57FA\u6E96\u306F\u5404\u30B3\u30DE\u306E\u53D7\u4FE1\u6642\u306B\u56FA\u5B9A\u3057\u3001\u5F8C\u306EPing\u3067\u66F8\u304D\u63DB\u3048\u307E\u305B\u3093\u3002\u7DD1\u306F\u30B8\u30C3\u30BF\u30FC\u5438\u53CE\u30D0\u30C3\u30D5\u30A1\u3001\u767D\u5370\u306F\u78BA\u5B9A\u3057\u305F\u9045\u5EF6\u76EE\u6A19\u3002\u68D2\u306F\u5B9F\u969B\u306E\u8868\u793A\u6295\u5165\u307E\u3067\u3002" };
+    return { dropGraph: this.drops.state().compact, windowSeconds: 60, updateSeconds: 1, aggregation: "largest-complete-frame", elapsedSeconds: Math.max(0, second - this.origin), includeDeviceOutput, stages: PERFORMANCE_STAGES.filter(([key]) => (includeDeviceOutput || key !== "audioOutput") && (key !== "audioPitch" || [...this.points.values()].some((p) => (p.values.audioPitch || 0) > 0)) && (key !== "audioLegacy" || [...this.points.values()].some((p) => finite2(p.values.audioLegacy)))).map(([key, label, lane, color]) => ({ key, label, lane, color })), points: Array.from({ length: 60 }, (_, i) => ({ second: second - 59 + i, ...this.viewPoint(second - 59 + i, includeDeviceOutput) })), counters: this.counters, lastRejectedTrace: this.lastRejected, pendingTraces: this.pending.size, unmeasured: ["\u30D1\u30CD\u30EB\u306E\u8D70\u67FB\u30FB\u767A\u5149", "\u6A5F\u5668\u306E\u5B9F\u97F3\u97FF\u9045\u5EF6"], basis: "host-capture-clock-with-anchored-fallback", note: "\u30DB\u30B9\u30C8\u306E\u5B9F\u53D6\u5F97\u6642\u523B\u30924\u70B9\u8A08\u6E2C\u306E\u6642\u523B\u5DEE\u3067\u30AF\u30E9\u30A4\u30A2\u30F3\u30C8\u306E\u5358\u8ABF\u6642\u8A08\u3078\u5BFE\u5FDC\u3002\u57FA\u6E96\u306F\u5404\u30B3\u30DE\u306E\u53D7\u4FE1\u6642\u306B\u56FA\u5B9A\u3057\u3001\u5F8C\u306EPing\u3067\u66F8\u304D\u63DB\u3048\u307E\u305B\u3093\u3002\u7DD1\u306F\u30B8\u30C3\u30BF\u30FC\u5438\u53CE\u30D0\u30C3\u30D5\u30A1\u3001\u767D\u5370\u306F\u78BA\u5B9A\u3057\u305F\u9045\u5EF6\u76EE\u6A19\u3002\u68D2\u306F\u5B9F\u969B\u306E\u8868\u793A\u6295\u5165\u307E\u3067\u3002" };
   }
 };
 
@@ -4974,6 +5380,7 @@ var MediaTimeline = class {
   videoDecodeMs = 0;
   videoTransferMs = 0;
   audioNativeBufferMs = 0;
+  audioNativeMinimumMs = 0;
   audioRenderReservationMs = 0;
   audioIoBufferMs = 0;
   audioDirectPcm = false;
@@ -5151,6 +5558,22 @@ var PlayoutServo = class {
   }
 };
 var NetworkPlayout = class {
+  audioSupplies = [];
+  audioSupplyLastHigh = 0;
+  observeAudioSupply(now, reserve) {
+    if (!Number.isFinite(reserve) || reserve < 0) return;
+    this.audioSupplies.push({ at: now, reserve });
+    this.audioSupplies = this.audioSupplies.filter((x) => now - x.at <= 3e4).slice(-64);
+    if (this.audioOutputFloorMs && reserve >= this.audioOutputFloorMs / 4) this.audioSupplyLastHigh = now;
+  }
+  supplyReserve(now, window2) {
+    const a = this.audioSupplies.filter((x) => now - x.at <= window2).map((x) => x.reserve).sort((a2, b) => a2 - b);
+    return a.length >= 3 ? a[Math.min(a.length - 2, Math.ceil((a.length - 1) * 0.95))] : a.length ? a[0] : 0;
+  }
+  audioOutputFloorMs = 0;
+  audioOutputHoldUntil = 0;
+  audioOutputLastTrouble = 0;
+  audioOutputRecoverySince = 0;
   lowLatency = false;
   responsiveSamples = /* @__PURE__ */ new Map();
   trouble = /* @__PURE__ */ new Map();
@@ -5262,7 +5685,7 @@ var NetworkPlayout = class {
   responsive(now, kind, processing) {
     const sample = this.responsiveSample(now, kind);
     if (!sample) return;
-    const base = sample.base + processing, reserve = sample.reserve, servo = this.servo(kind);
+    const base = sample.base + processing, reserve = Math.max(sample.reserve, kind === "audio" ? this.audioOutputFloorMs : 0), servo = this.servo(kind);
     const changed = servo.policy !== "latency" || Math.abs(base + reserve - servo.base - servo.reserve) >= 2;
     if (!servo.initialized) servo.update(now, base, reserve, base, reserve, 3e3);
     if (changed && now - servo.targetSince >= 100 || servo.policy !== "latency") servo.goal(now, base, reserve, "low-latency-follow");
@@ -5276,6 +5699,21 @@ var NetworkPlayout = class {
   }
   update(now, kind = "video", _margin = 0) {
     this.calculate(now);
+    if (kind === "audio" && this.audioOutputFloorMs > 0) {
+      const required = Math.max(this.summary.recent.audio?.reserve ?? this.audioOutputFloorMs, this.supplyReserve(now, 3e3));
+      const gross = this.audioOutputFloorMs > 4 * required;
+      if (!gross) this.audioOutputRecoverySince = 0;
+      else if (!this.audioOutputRecoverySince) this.audioOutputRecoverySince = this.audioSupplyLastHigh || this.states.get("audio")?.observedSurplusSince || now || 1;
+      if (now - this.audioOutputLastTrouble >= 3e3 && gross && now - this.audioOutputRecoverySince >= 3e3 || now >= this.audioOutputHoldUntil) {
+        const next = Math.min(this.audioOutputFloorMs, gross ? required : Math.max(this.summary.long.audio?.reserve ?? required, this.supplyReserve(now, 3e4)));
+        if (next < this.audioOutputFloorMs) {
+          this.audioOutputFloorMs = next;
+          const a = this.states.get("audio");
+          if (a?.initialized) a.goal(now, a.base, Math.max(required, next), "output-recovered");
+        }
+        this.audioOutputHoldUntil = now + 3e4;
+      }
+    }
     if (this.lowLatency) {
       const responsive = this.responsive(now, kind, kind === "video" ? Math.max(0, _margin) : 0);
       if (responsive) return responsive;
@@ -5283,6 +5721,7 @@ var NetworkPlayout = class {
     const l = this.summary.long[kind] ?? { base: 0, reserve: 5, jitter: 0 }, r = this.summary.recent[kind] ?? l;
     const processing = kind === "video" ? Math.max(0, _margin) : 0;
     const base = l.base + processing, recentBase = r.base + processing;
+    const reserve = kind === "audio" ? Math.max(l.reserve, this.audioOutputFloorMs) : l.reserve, recentReserve = kind === "audio" ? Math.max(r.reserve, this.audioOutputFloorMs) : r.reserve;
     if ((r.span ?? 0) < 3e3 && !this.states.get(kind)?.initialized) {
       const bins = this.samples.filter((b) => b.kind === kind && b.at >= now - 500);
       const provisionalBase = (bins.length ? Math.min(...bins.map((b) => b.lo)) : 0) + processing, provisionalReserve = 8;
@@ -5292,23 +5731,23 @@ var NetworkPlayout = class {
     }
     const fresh = !this.states.has(kind), servo = this.servo(kind);
     if (!this.lowLatency && servo.policy === "latency") {
-      servo.goal(now, base, l.reserve, "quality-priority");
+      servo.goal(now, base, reserve, "quality-priority");
       servo.policy = "quality";
     }
-    let plan = servo.update(now, base, l.reserve, recentBase, r.reserve, r.span ?? 0);
+    let plan = servo.update(now, base, reserve, recentBase, recentReserve, r.span ?? 0);
     if (fresh && this.provisionalBudget[kind] !== void 0) {
       servo.budget = this.provisionalBudget[kind];
       if (kind === "audio" && this.pendingAudioDebt) {
         servo.lastTrouble = this.pendingDebtAt;
         this.pendingAudioDebt = 0;
       }
-      plan = servo.update(now, base, l.reserve, recentBase, r.reserve, r.span ?? 0);
+      plan = servo.update(now, base, reserve, recentBase, recentReserve, r.span ?? 0);
     }
     if (kind === "audio" && this.pendingAudioDebt) {
       servo.addDebt(now, this.pendingAudioDebt);
       servo.lastTrouble = this.pendingDebtAt;
       this.pendingAudioDebt = 0;
-      plan = servo.update(now, base, l.reserve, recentBase, r.reserve, r.span ?? 0);
+      plan = servo.update(now, base, reserve, recentBase, recentReserve, r.span ?? 0);
     }
     return { ...plan, recentSpanMs: r.span ?? 0, jitterMs: l.jitter, rawJitterMs: l.rawJitter, legacyBinReserveMs: l.legacyBinReserve, arrivalP05Ms: l.arrivalP05, arrivalMedianMs: l.arrivalMedian, arrivalP95Ms: l.arrivalP95, arrivalFrameSamples: l.frameSamples };
   }
@@ -5345,7 +5784,7 @@ var NetworkPlayout = class {
     return plan;
   }
   shortfall(now, kind, age) {
-    if (this.lowLatency) return;
+    if (this.lowLatency && kind !== "audio") return;
     this.calculate(now);
     const s = this.states.get(kind), l = this.summary.long[kind], r = this.summary.recent[kind];
     if (s && l && r) s.input = { base: l.base, reserve: l.reserve, recentBase: r.base, recentReserve: r.reserve, span: r.span ?? 0 };
@@ -5374,10 +5813,17 @@ var NetworkPlayout = class {
     }
     const observedFrames = r?.frameSamples ?? 0;
     if (kind === "video" && Number.isFinite(age) && observedFrames >= 20 && events.reduce((n, e) => n + e.count, 0) < Math.max(3, Math.ceil(observedFrames * 0.05))) return;
+    if (kind === "audio" && !Number.isFinite(age) && r) age = r.base + r.reserve;
     const ages = (episodeAges ?? events.map((e) => e.age).filter((a) => Number.isFinite(a))).sort((a, b) => a - b), observed = ages.length >= 3 ? ages[ages.length - 2] : void 0, before = s.raises;
-    s.raise(now, observed);
+    s.raise(now, observed ?? (kind === "audio" && r ? r.base + r.reserve : void 0));
     if (s.raises === before) return;
     this.trouble.set(kind, []);
+    if (kind === "audio") {
+      this.audioOutputFloorMs = Math.max(this.audioOutputFloorMs, s.reserve);
+      this.audioOutputHoldUntil = now + 3e4;
+      this.audioOutputLastTrouble = now;
+      this.audioOutputRecoverySince = 0;
+    }
     if (kind !== "sync") {
       const common = this.states.get("sync");
       if (common) {
@@ -5692,8 +6138,29 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
   jitterBins = /* @__PURE__ */ new Map();
   pendingPauseAt = 0;
   nativeUnderflows = 0;
-  observeOutputUnderflows(count) {
-    if (Number.isFinite(count)) this.nativeUnderflows = count;
+  nativeReserveMs = 0;
+  nativeMinimumMs = 0;
+  outputGaps = [];
+  lastPcmOutputAt = 0;
+  recentOutputGap(now = this.now()) {
+    this.outputGaps = this.outputGaps.filter((p) => now - p.at <= 3e3);
+    const a = this.outputGaps.map((p) => p.ms).sort((a2, b) => a2 - b);
+    return a.length ? a[Math.floor((a.length - 1) * 0.95)] : 0;
+  }
+  packetWakePending = false;
+  planAt = -Infinity;
+  planKey = "";
+  observeOutputUnderflows(count, supplyGapMs) {
+    if (!Number.isFinite(count)) return;
+    const previous = this.nativeUnderflows;
+    this.nativeUnderflows = count;
+    const now = this.now(), servo = this.network.states.get("audio");
+    const gap = Math.max(this.recentOutputGap(now), Number.isFinite(supplyGapMs) ? supplyGapMs : 0), required = Math.max(this.nativeMinimumMs, gap + this.packetMs + 2);
+    if (this.networkPlan?.mode !== "buffering") this.network.observeAudioSupply(now, required);
+    if (count > previous && this.timeline.clock.known && servo?.initialized) {
+      this.network.shortfall(now, "audio", servo.base + required);
+      this.planAt = -Infinity;
+    }
   }
   adaptiveMs = 0;
   pendingAdaptiveMs = 0;
@@ -5704,7 +6171,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
   inGap = false;
   waiting = false;
   lastOutputDue = 0;
-  stats = { packets: 0, missing: 0, resets: 0, lateMs: 0, prefetchLateMs: 0, bufferedMs: 0, frameMs: FRAME_MS, extraVideoMs: 0, adaptiveMs: 0, concealed: 0, fadeOuts: 0, recoveries: 0, catchups: 0, lateDropped: 0, decoded: 0, reordered: 0, duplicates: 0, decodeMode: "on-receive", bufferFormat: "pcm", compressedQueuedMs: 0, timing: {} };
+  stats = { packets: 0, missing: 0, resets: 0, lateMs: 0, prefetchLateMs: 0, bufferedMs: 0, frameMs: FRAME_MS, extraVideoMs: 0, adaptiveMs: 0, concealed: 0, fadeOuts: 0, recoveries: 0, catchups: 0, lateDropped: 0, decoded: 0, reordered: 0, duplicates: 0, decodeMode: "on-receive", bufferFormat: "pcm", compressedQueuedMs: 0, outputReserveFloorMs: 0, timing: {} };
   median(values) {
     const a = [...values].sort((x, y) => x - y);
     return a[Math.floor(a.length / 2)] || 0;
@@ -5733,8 +6200,13 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
   }
   networkTimingImpl() {
     this.network.lowLatency = this.lowLatency;
-    const now = this.now(), video = this.videoOffsets.length ? this.network.update(now, "video", this.timeline.videoDecodeMs) : void 0, audio = this.audioOffsets.length ? this.network.update(now, "audio", this.timeline.audioFrameMs + this.timeline.audioDecodeMs) : void 0;
-    const reserved = audio ? prepareAudioReserve(audio, this.timeline.audioNativeBufferMs, this.timeline.audioIoBufferMs, this.packetMs, this.timeline.audioDirectPcm) : void 0;
+    const now = this.now(), t = this.timeline, key = [this.avSync, this.lowLatency, t.clock.known, t.clock.localMinusRemoteMs, this.outputLatencyMs, t.audioNativeBufferMs, t.audioIoBufferMs, t.audioRenderReservationMs, t.audioTimePitchMs, t.audioDirectPcm, this.packetMs, Math.round(t.audioDecodeMs * 4), Math.round(t.videoDecodeMs * 4), !!this.videoOffsets.length, !!this.audioOffsets.length].join("|");
+    if (key === this.planKey && now >= this.planAt && now - this.planAt < 5) return { video: this.videoNetworkPlan, audio: this.networkPlan };
+    const video = this.videoOffsets.length ? this.network.update(now, "video", t.videoDecodeMs) : void 0, audio = this.audioOffsets.length ? this.network.update(now, "audio", t.audioFrameMs + t.audioDecodeMs) : void 0;
+    if (t.audioNativeMinimumMs > 0) this.nativeMinimumMs = t.audioNativeMinimumMs;
+    else if (!this.nativeMinimumMs && t.audioNativeBufferMs > 0) this.nativeMinimumMs = t.audioNativeBufferMs;
+    this.nativeReserveMs = audio ? Math.max(this.nativeMinimumMs, audio.budgetMs - audio.baselineMs) : this.nativeMinimumMs;
+    const reserved = audio ? prepareAudioReserve(audio, this.nativeReserveMs, this.timeline.audioIoBufferMs, this.packetMs, this.timeline.audioDirectPcm) : void 0;
     this.videoNetworkPlan = video;
     this.networkPlan = reserved ? audioHandoffPlan(reserved, reserved) : audio;
     if (this.avSync && video && reserved) {
@@ -5744,14 +6216,17 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
       this.networkPlan = { ...audioHandoffPlan(common, reserved, output), presentationTargetMs: common.targetMs, syncExtraMs: Math.max(0, common.budgetMs - output - reserved.budgetMs) };
     }
     for (const [kind, plan] of [["video", this.videoNetworkPlan], ["audio", this.networkPlan]]) {
-      const key = kind + ":" + this.avSync;
-      if (plan?.generation && this.targetGenerations.get(key) !== plan.generation) {
-        this.targetGenerations.set(key, plan.generation);
+      const key2 = kind + ":" + this.avSync;
+      if (plan?.generation && this.targetGenerations.get(key2) !== plan.generation) {
+        this.targetGenerations.set(key2, plan.generation);
         this.emit("target-changed", { kind, avSync: this.avSync, reason: plan.reason, lastShortfallAgeMs: plan.lastShortfallAgeMs, targetMs: plan.targetMs, targetReserveMs: plan.targetReserveMs, budgetMs: plan.budgetMs, holdUntilMs: plan.targetHoldUntilMs });
       }
     }
+    this.stats.outputReserveFloorMs = this.network.audioOutputFloorMs;
     this.playbackRate = this.networkPlan?.playbackRate || 1;
     this.stats.extraVideoMs = this.videoNetworkPlan?.syncExtraMs || 0;
+    this.planAt = now;
+    this.planKey = key;
     return { video: this.videoNetworkPlan, audio: this.networkPlan };
   }
   targetOffset() {
@@ -5844,10 +6319,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
       }
     }
     this.last = now;
-    if (!localStall && now >= this.ignoreJitterUntil) {
-      this.timeline.observeAudio(pts, now);
-      if (this.timeline.clock.known && this.timeline.clock.stable !== false) this.network.observe("audio", controlSource, now, this.timeline.clock.localMinusRemoteMs);
-    }
+    if (!localStall && now >= this.ignoreJitterUntil) this.timeline.observeAudio(pts, now);
     this.audioOffsets = this.timeline.audioOffsets;
     if (["RDA3", "RDA4"].includes(version)) this.emit("audio-trace-received", { id: n, sourceTick: pts, sourceTimeMs: pts, host: { audioCapture: version === "RDA4" ? b.readDoubleBE(20) : b.readDoubleBE(20) - pts, audioEncode: version === "RDA4" ? b.readDoubleBE(28) : b.readDoubleBE(28) - b.readDoubleBE(20) }, received: traceNow() });
     const data = b.subarray(header), traceId = ["RDA3", "RDA4"].includes(version) ? n : void 0;
@@ -5856,7 +6328,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
     if (frameMs !== this.packetMs) {
       this.packetMs = frameMs;
       clearInterval(this.timer);
-      this.timer = setInterval(() => this.diagnostics ? this.diagnostics.measure("audio-playout", () => this.tick()) : this.tick(), Math.min(FRAME_MS, Math.floor(frameMs)));
+      this.timer = setInterval(() => this.diagnostics ? this.diagnostics.measure("audio-playout", () => this.tick()) : this.tick(), Math.max(1, Math.floor(this.packetMs)));
     }
     this.stats.frameMs = this.packetMs;
     if (this.decodeNext === void 0) this.decodeNext = n;
@@ -5894,6 +6366,17 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
       this.remember(n, { samples });
       this.emit("fault", e.message);
     }
+    if (this.timeline.clock.known && this.timeline.clock.stable !== false) this.network.observe("audio", controlSource, this.now(), this.timeline.clock.localMinusRemoteMs);
+    if (!this.packetWakePending) {
+      this.packetWakePending = true;
+      setImmediate(() => {
+        this.packetWakePending = false;
+        if (!this.stopped) {
+          if (this.diagnostics) this.diagnostics.measure("audio-playout", () => this.tick());
+          else this.tick();
+        }
+      });
+    }
   }
   remember(n, value) {
     this.decodeHistory.set(n, value);
@@ -5926,7 +6409,15 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
     return this.repairDecoder.decode(data);
   }
   deliver(pcm, pts, missing, traceId) {
-    for (let i = 0; i < pcm.length; i += AUDIO_PCM_BYTES) this.output(this.envelope.apply(pcm.subarray(i, i + AUDIO_PCM_BYTES), missing), pts + i / 192, i === 0 ? traceId : void 0);
+    const now = this.now();
+    if (this.lastPcmOutputAt && this.networkPlan?.mode !== "buffering") {
+      const ms = Math.max(0, now - this.lastPcmOutputAt), last = this.outputGaps.at(-1);
+      if (last && Math.floor(last.at / 100) === Math.floor(now / 100)) last.ms = Math.max(last.ms, ms);
+      else this.outputGaps.push({ at: now, ms });
+      while (this.outputGaps.length && (now - this.outputGaps[0].at > 3e3 || this.outputGaps.length > 32)) this.outputGaps.shift();
+    }
+    this.lastPcmOutputAt = now;
+    for (let i = 0; i < pcm.length; i += AUDIO_PCM_BYTES) this.output(this.envelope.apply(pcm.subarray(i, i + AUDIO_PCM_BYTES), missing), pts + i / 192, i === 0 ? traceId : void 0, missing);
   }
   conceal(pts, prepared, advance = true) {
     let pcm = prepared;
@@ -5999,7 +6490,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
       const fadeDue = this.lastOutputDue + this.packetMs;
       if ((changing ? fadeDue : due) > now + 2) return;
       const latestDue = (packet?.pts ?? this.nextPts) + latestOffset;
-      if (!packet && !changing && latestDue + 3 > now) return;
+      if ((!packet || packet.missing) && !changing && latestDue + 3 > now) return;
       if (packet && !packet.missing && !changing) {
         if (now - latestDue > (this.timeline.clock.known ? this.expiredSubmitMs() : 1e3) && this.queue.size > 2) {
           this.catchup(now);
@@ -6012,7 +6503,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
         this.stats.prefetchLateMs = Math.max(0, now - due);
         if (packet.traceId !== void 0) {
           const traceOffsetMs = traceNow() - this.now();
-          this.emit("audio-trace-planned", { id: packet.traceId, traceOffsetMs, plannedOutputMs: traceOffsetMs + due + this.timeline.audioNativeBufferMs + this.timeline.audioRenderReservationMs + this.timeline.audioTimePitchMs + this.outputLatencyMs, desiredOutputMs: this.timeline.clock.known && this.networkPlan ? traceOffsetMs + packet.pts + this.timeline.clock.localMinusRemoteMs + this.networkPlan.targetMs + this.timeline.audioNativeBufferMs + this.timeline.audioRenderReservationMs + this.timeline.audioTimePitchMs + this.outputLatencyMs : void 0 });
+          this.emit("audio-trace-planned", { id: packet.traceId, traceOffsetMs, plannedOutputMs: traceOffsetMs + due + (this.nativeReserveMs || this.timeline.audioNativeBufferMs) + this.timeline.audioRenderReservationMs + this.timeline.audioTimePitchMs + this.outputLatencyMs, desiredOutputMs: this.timeline.clock.known && this.networkPlan ? traceOffsetMs + packet.pts + this.timeline.clock.localMinusRemoteMs + this.networkPlan.targetMs + (this.nativeReserveMs || this.timeline.audioNativeBufferMs) + this.timeline.audioRenderReservationMs + this.timeline.audioTimePitchMs + this.outputLatencyMs : void 0 });
         }
         this.deliver(packet.pcm, packet.pts, false, packet.traceId);
         this.inGap = false;
@@ -6034,7 +6525,7 @@ var AudioPlayback = class extends import_node_events.EventEmitter {
         }
         if (this.envelope.gain === 0) {
           this.stats.fadeOuts++;
-          if (this.timeline.clock.known && now >= this.ignoreJitterUntil) this.network.shortfall(now, "audio");
+          if (this.timeline.clock.known) this.network.shortfall(now, "audio", this.network.summary.recent.audio ? this.network.summary.recent.audio.base + this.network.summary.recent.audio.reserve : void 0);
           this.waiting = true;
           if (this.pendingAdaptiveMs > this.adaptiveMs) {
             this.adaptiveMs = this.pendingAdaptiveMs;
@@ -6342,9 +6833,10 @@ init_globals();
 function audioOutputControl(playback) {
   const t = playback.timeline, plan = playback.networkPlan;
   return {
+    audioPcmReserveMs: playback.nativeReserveMs || t.audioNativeBufferMs,
     audioPlaybackRate: playback.playbackRate,
     audioPlaybackMode: plan?.mode || "steady",
-    audioRenderOffsetMs: plan && t.clock.known ? t.clock.localMinusRemoteMs + plan.budgetMs + t.audioNativeBufferMs + t.audioRenderReservationMs : null,
+    audioRenderOffsetMs: plan && t.clock.known ? t.clock.localMinusRemoteMs + plan.budgetMs + (playback.nativeReserveMs || t.audioNativeBufferMs) + t.audioRenderReservationMs : null,
     audioRecoveryMarginMs: plan?.networkReserveMs ?? 10
   };
 }
@@ -6419,13 +6911,13 @@ function anumber(n, title = "") {
     throw new RangeError(atitle(title) + "expected integer >= 0, got " + n);
   return n;
 }
-function abytes(value, length, title = "") {
-  if (isBytes(value) && (length === void 0 || value.length === length))
+function abytes(value, length2, title = "") {
+  if (isBytes(value) && (length2 === void 0 || value.length === length2))
     return value;
-  if (length !== void 0)
-    anumber(length, "length");
+  if (length2 !== void 0)
+    anumber(length2, "length");
   const bytes = isBytes(value);
-  const ofLen = length !== void 0 ? ` of length ${length}` : "";
+  const ofLen = length2 !== void 0 ? ` of length ${length2}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
   const message2 = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
@@ -6653,10 +7145,10 @@ var HashMD = class {
     return res;
   }
   _cloneIntoMeta(to) {
-    const { buffer, length, finished, destroyed, pos } = this;
+    const { buffer, length: length2, finished, destroyed, pos } = this;
     to.destroyed = destroyed;
     to.finished = finished;
-    to.length = length;
+    to.length = length2;
     to.pos = pos;
     if (pos)
       to.buffer.set(buffer);
@@ -7128,18 +7620,30 @@ var LogBudget = class {
 };
 var numbers = (source, keys) => Object.fromEntries(keys.filter((k) => typeof source?.[k] === "number" && Number.isFinite(source[k]) && Math.abs(source[k]) <= Number.MAX_SAFE_INTEGER).map((k) => [k, Math.round(source[k] * 1e3) / 1e3]));
 var summaryKeys = ["repairRtoMs", "frameDeliveryTimeouts", "frameAssemblyTimeouts", "frameProgressSent", "frameProgressReceived", "repairsDeferred", "framesReceived", "bytesReceived", "fec", "repairs", "rttMs", "transferMs", "decoderPending", "decoderPendingBytes", "decoderProcessingMs", "audioSamples", "processCpuCorePercent", "rssBytes", "mainHeapBytes", "gcMaxMs", "loopMaxMs", "loopP99Ms", "loopUtilization", "mainHeartbeatAgeMs", "observerGapMs", "healthAtClientMs"];
-var extraSummaryKeys = ["logDropped", "nativeUnderflows", "catchups", "concealed", "clockUncertaintyMs", "videoBudgetMs", "videoTargetMs", "audioBudgetMs", "audioTargetMs", "workerQueueMs", "workerWorkMs", "nativeRenderComputeMaxMs", "nativeProcessingMode", "nativePcmAheadMs", "nativeRenderedFrames", "nativeDroppedFrames", "renderWakeGapMaxMs", "nativeTempoStarvationStops", "nativePlaybackRate", "nativeRequestedPlaybackRate", "nativePhaseErrorMs", "videoBaseMs", "videoReserveMs", "videoArrivalP05Ms", "videoArrivalP95Ms", "videoRawJitterMs", "audioBaseMs", "audioReserveMs", "audioArrivalP05Ms", "audioArrivalP95Ms", "audioRawJitterMs", "receiveHandoffMs", "receiveAssemblyMs", "receiveTrainMs", "rttSampleAgeMs"];
+var extraSummaryKeys = ["logDropped", "nativeUnderflows", "catchups", "concealed", "clockUncertaintyMs", "videoBudgetMs", "videoTargetMs", "audioBudgetMs", "audioTargetMs", "workerQueueMs", "workerWorkMs", "nativeRenderComputeMaxMs", "nativeProcessingMode", "nativePcmAheadMs", "nativeRenderedFrames", "nativeDroppedFrames", "renderWakeGapMaxMs", "nativeTempoStarvationStops", "nativePlaybackRate", "nativeRequestedPlaybackRate", "nativePhaseErrorMs", "videoBaseMs", "videoReserveMs", "videoArrivalP05Ms", "videoArrivalP95Ms", "videoRawJitterMs", "audioBaseMs", "audioReserveMs", "audioArrivalP05Ms", "audioArrivalP95Ms", "audioRawJitterMs", "receiveHandoffMs", "receiveAssemblyMs", "receiveTrainMs", "rttSampleAgeMs", "pcmSupplyGapMs", "minimumPcmReserveMs", "audioOutputFloorMs", "audioNativeReserveMs"];
 var viewerKeys = ["decoded", "presented", "queue", "processingMaxMs", "hardwareFrames", "softwareFrames", "downloadFrames", "lateCoalesced", "presentIntervalMaxMs", "deadlineLateMaxMs", "presentationLockWaitMaxMs", "presentationBlitMaxMs", "swapPresentMaxMs", "wakeLateMaxMs", "messagePumpMaxMs", "inputTickMaxMs", "audioTickMaxMs", "readyDeadlineLateMaxMs", "selectionDeadlineLateMaxMs"];
 var stages2 = ["capture", "convert", "setup", "encode", "hostIpc", "hostQueue", "packetize", "transport", "reference", "videoWait", "clientWait", "decode", "videoPresentWait", "audioCapture", "audioEncode", "audioTransport", "audioWait", "audioDecode", "audioIpc", "audioNativeQueue", "audioNative", "audioBuffer", "audioRenderAhead", "audioPitch", "audioOutput"];
 var workPhases = ["rtp-receive", "audio-playout", "playout-plan", "opus-decode", "native-pipe-write", "native-message", "performance-trace", "ui-state", "state-ipc-send"];
 var workKeys = workPhases.flatMap((p) => ["Count", "TotalUs", "MaxUs"].map((s) => p + s));
-var eventNames = /* @__PURE__ */ new Set(["ready", "session-fault", "receiver-fault", "audio-fault", "audio-packet-fault", "audio-scheduler-skip", "state", "settings-changed", "playout-target-changed", "input-capture-state", "scoped-media-scheduling", "warning", "main-stall-start", "main-stall-end", "observer-scheduling-gap"]);
+var dropStageKeys = ["gc", "video", "audio", "ipc", "other", "unmeasured"];
+var dropMsKeys = ["videoMissingMs", "audioMissingMs", "videoActiveMs", "audioActiveMs", "audioMeasuredMissingMs", "audioUnobservedMs"];
+var dropBooleanKeys = ["videoAvailable", "audioAvailable", "videoMeasurementLimited", "audioMeasurementLimited"];
+var dropNumbers = (source, keys) => Object.fromEntries(Object.entries(numbers(source, keys)).filter(([, v]) => v >= 0 && v <= 1000.001));
+var eventNames = /* @__PURE__ */ new Set(["ready", "session-fault", "receiver-fault", "audio-fault", "audio-packet-fault", "audio-scheduler-skip", "state", "settings-changed", "playout-target-changed", "input-capture-state", "scoped-media-scheduling", "warning", "main-stall-start", "main-stall-end", "observer-scheduling-gap", "input-observation", "settings-shortcut-stage"]);
 function safeLogRecord(record) {
-  if (!record || typeof record !== "object" || !["summary", "video", "audio", "event", "work", "viewer"].includes(record.kind)) return void 0;
+  if (!record || typeof record !== "object" || !["summary", "video", "audio", "event", "work", "viewer", "drop"].includes(record.kind)) return void 0;
+  if (record.kind === "drop") {
+    if (!Number.isSafeInteger(record.second) || !Number.isSafeInteger(record.stream) || record.stream < 0 || record.stream > 31) return void 0;
+    return { kind: "drop", second: record.second, stream: record.stream, ...dropNumbers(record, dropMsKeys), videoParts: dropNumbers(record.videoParts, dropStageKeys), audioParts: dropNumbers(record.audioParts, dropStageKeys), ...Object.fromEntries(dropBooleanKeys.filter((k) => typeof record[k] === "boolean").map((k) => [k, record[k]])) };
+  }
   if (record.kind === "viewer") return { kind: "viewer", ...numbers(record, viewerKeys) };
   if (record.kind === "work") return { kind: "work", ...numbers(record, ["healthMonoMs", ...workKeys]) };
   if (record.kind === "summary") return { kind: "summary", ...numbers(record, [...summaryKeys, ...extraSummaryKeys]) };
-  if (record.kind === "video" || record.kind === "audio") return { kind: record.kind, ...numbers(record, ["id", "totalMs", "targetMs", "sourceTick", "hostTotalMs", "clockUncertaintyMs"]), parts: numbers(record.parts, stages2) };
+  if (record.kind === "video" || record.kind === "audio") return { kind: record.kind, ...numbers(record, ["id", "totalMs", "targetMs", "sourceTick", "hostTotalMs", "clockUncertaintyMs", "receiveTrainMs", "receiveAssemblyMs"]), parts: numbers(record.parts, stages2) };
+  if (record.kind === "event" && (record.event === "input-observation" || record.event === "settings-shortcut-stage")) {
+    const booleanKeys = record.event === "input-observation" ? ["tapEnabled", "wantedKeyboard", "wantedMouse", "keyboardCaptured", "mouseCaptured", "focused"] : ["opened", "focused", "fullscreen"];
+    return { kind: "event", event: record.event, ...numbers(record, record.event === "input-observation" ? ["stream", "stage", "focusBits", "tapDown", "tapUp", "tapFlags", "localDown", "localUp", "localFlags"] : ["stage"]), ...Object.fromEntries(booleanKeys.filter((k) => typeof record[k] === "boolean").map((k) => [k, record[k]])) };
+  }
   if (!eventNames.has(record.event)) return void 0;
   return { kind: "event", event: record.event, ...["new", "connecting", "connected", "disconnected", "failed", "closed"].includes(record.state) ? { state: record.state } : {}, ...numbers(record, ["lateMs", "targetMs", "budgetMs"]), ...typeof record.reason === "string" ? { reason: REASONS.has(record.reason) ? record.reason : "other" } : {} };
 }
@@ -7239,7 +7743,11 @@ var RemoteLogSender = class {
         receiveHandoffMs: stats.receivePath?.workerToMainMs,
         receiveAssemblyMs: stats.receivePath?.assemblyMs,
         receiveTrainMs: stats.receivePath?.trainMs,
-        rttSampleAgeMs: stats.rttSampleAgeMs
+        rttSampleAgeMs: stats.rttSampleAgeMs,
+        pcmSupplyGapMs: stats.audioNative?.pcmSupplyGapMs,
+        minimumPcmReserveMs: stats.audioNative?.minimumPcmReserveMs,
+        audioOutputFloorMs: stats.audioSync?.outputReserveFloorMs,
+        audioNativeReserveMs: stats.playout?.audio?.nativeReserveMs
       });
       const health = stats.clientHealth;
       if (health?.monoMs !== void 0 && health.monoMs !== this.lastWorkMono) {
@@ -7253,6 +7761,7 @@ var RemoteLogSender = class {
           if (Object.keys(work).length > 2) this.push(work);
         }
       }
+      if (stats.outputDrop) this.push({ kind: "drop", ...stats.outputDrop });
       if (stats.videoPipeline) this.push({ kind: "video", ...stats.videoPipeline });
       if (stats.audioPipeline) this.push({ kind: "audio", ...stats.audioPipeline });
     } else if (value?.event === "viewer-stats") this.push({ kind: "viewer", ...value });
@@ -7307,6 +7816,37 @@ var RemoteLogSender = class {
 
 // src/browser/client.ts
 init_performance_ui();
+init_drop_ui();
+
+// src/browser/drop-adapter.ts
+init_globals();
+init_drop_history();
+function browserAudioOutputSpans(history, message2, timeOrigin = performance.timeOrigin) {
+  if (message2?.event !== "audio-output-spans" || !Array.isArray(message2.spans)) return false;
+  if (message2.spans.length > 256 || !Number.isFinite(timeOrigin)) return true;
+  const spans = message2.spans.filter((s) => Number.isFinite(s?.startLocalMs) && Number.isFinite(s?.endLocalMs) && s.endLocalMs >= s.startLocalMs && s.endLocalMs - s.startLocalMs <= 1e3 && typeof s.missing === "boolean").map((s) => ({ start: s.startLocalMs - timeOrigin, end: s.endLocalMs - timeOrigin, missing: s.missing, priming: s.priming === true, unknown: s.unknown === true }));
+  history.drops.outputSpans(spans, Number.isSafeInteger(message2.spanOverflowFrames) && message2.spanOverflowFrames >= 0 ? message2.spanOverflowFrames : 0);
+  return true;
+}
+function configureBrowserDrops(history, settings2, metadata, ready2, visible, audioRunning, at = performance.now()) {
+  const display = metadata?.displays?.find((d) => d.id === (settings2.display ?? 0)), hostFps = Number(display?.fps) || 60, requested = Number(settings2.fps) || hostFps, fps = Math.max(1, Math.min(1e3, hostFps, requested));
+  history.drops.configureVideo(fps, ready2 && visible, at);
+  history.drops.configureAudio(ready2 && visible && audioRunning && !settings2.mute && metadata?.audioReady !== false, at);
+}
+function browserDropDiagnostics(history, now = () => performance.now()) {
+  let depth = 0;
+  return { mark() {
+  }, measure(phase, work) {
+    const start = now(), nested = depth++;
+    try {
+      return work();
+    } finally {
+      depth--;
+      const end = now();
+      if (end - start >= 1) history.drops.work.record(dropStageForPhase(phase), start, end, nested);
+    }
+  } };
+}
 
 // src/browser/ui.ts
 init_globals();
@@ -7755,12 +8295,12 @@ function debugString(val) {
     }
   }
   if (Array.isArray(val)) {
-    const length = val.length;
+    const length2 = val.length;
     let debug = "[";
-    if (length > 0) {
+    if (length2 > 0) {
       debug += debugString(val[0]);
     }
-    for (let i = 1; i < length; i++) {
+    for (let i = 1; i < length2; i++) {
       debug += ", " + debugString(val[i]);
     }
     debug += "]";
@@ -7967,7 +8507,7 @@ function aarray(item, title, inner = () => {
     inner(item[i], `${title}[${i}]`);
   return item;
 }
-var abytes2 = (value, length, title) => abytes(value, length, title);
+var abytes2 = (value, length2, title) => abytes(value, length2, title);
 var anumber2 = anumber;
 function aobject2(value, title = "object") {
   if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -8543,13 +9083,13 @@ function validateTableBytes(numPoints, fpBytes) {
   if (bytes > TABLE_BYTES_MAX)
     throw new Error("invalid window size: table would need ~" + Math.ceil(bytes / 2 ** 20) + " MiB, max " + TABLE_BYTES_MAX / 2 ** 20 + " MiB");
 }
-function probeRandomBytes(randomBytes3, length) {
+function probeRandomBytes(randomBytes3, length2) {
   if (randomBytes3 === void 0)
     return void 0;
   afunction(randomBytes3, "randomBytes");
   try {
-    const probe = randomBytes3(length);
-    if (!isBytes2(probe) || probe.length !== length)
+    const probe = randomBytes3(length2);
+    if (!isBytes2(probe) || probe.length !== length2)
       return void 0;
   } catch {
     return void 0;
@@ -9971,11 +10511,11 @@ function unpackDatagram(b) {
   let at = 5, sequence, stream;
   for (let i = 0; i < b[4]; i++) {
     if (at + 2 > b.length) throw Error("frame-bundle-truncated");
-    const length = b.readUInt16BE(at);
+    const length2 = b.readUInt16BE(at);
     at += 2;
-    if (length < 32 || length > 1132 || at + length > b.length) throw Error("frame-bundle-packet");
-    const p = b.subarray(at, at + length);
-    at += length;
+    if (length2 < 32 || length2 > 1132 || at + length2 > b.length) throw Error("frame-bundle-packet");
+    const p = b.subarray(at, at + length2);
+    at += length2;
     if (p.toString("ascii", 0, 4) !== "RDU1") throw Error("frame-bundle-format");
     const seq = p.readUInt32BE(8), s = p.readUInt16BE(6);
     sequence ??= seq;
@@ -10248,7 +10788,9 @@ var online = {};
 var codecSupport = {};
 var notify = () => {
   surface?.update();
-  drawPerformance(active && settings.performance && !$2("stage").hidden ? active.history.state(settings.performanceDeviceOutput !== false) : void 0, false, "view");
+  const data = active && settings.performance && !$2("stage").hidden ? active.history.state(settings.performanceDeviceOutput !== false) : void 0;
+  drawPerformance(data, false, "view");
+  drawDropPerformance(data?.dropGraph, false, "view");
 };
 var status = (s) => {
   message = s;
@@ -10322,6 +10864,14 @@ var BrowserSession = class extends import_events2.EventEmitter {
     super();
     this.grant = grant;
     this.history.reset(true);
+    if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) try {
+      this.dropLongTasks = new PerformanceObserver((list2) => {
+        for (const e of list2.getEntries()) this.history.drops.work.record("other", e.startTime, e.startTime + e.duration, -10);
+      });
+      this.dropLongTasks.observe({ entryTypes: ["longtask"] });
+    } catch {
+    }
+    ;
     this.audioReceiver = new AudioPacketReceiver({ stats: this.stat, send: (m) => this.send(m), packet: (b2) => this.playback?.packet(b2) });
     logs.attach(this);
     const b = checked(grant.permit, central.authority.publicKey);
@@ -10332,14 +10882,14 @@ var BrowserSession = class extends import_events2.EventEmitter {
     this.audio = this.pc.createDataChannel("audio", { ordered: false, maxRetransmits: 0 });
     this.media.binaryType = this.audio.binaryType = "arraybuffer";
     const self2 = this;
-    this.receiver = new FrameReceiver({ get active() {
+    this.receiver = new FrameReceiver({ diagnostics: this.dropDiagnostics, get active() {
       return self2.ready;
     }, get closed() {
       return self2.closed;
     }, get preserveFrames() {
       return settings.videoTransferMode === "all-frames";
     }, stats: this.stat, sendControl: (m) => this.send(m), frame: (f) => this.frame(f), reset: () => this.resetVideo(), fail: (r) => this.close(r) });
-    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, displaySwitchVersion: 1, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 3, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 1, remoteLogVersion: 1, auxiliaryDataVersion: 1 });
+    this.control.onopen = () => this.send({ kind: "hello", session: this.session, from: device.id, sourcePlatform: browserKeyPlatform(navigator.platform), displaySwitchVersion: 1, presentationCreditVersion: 1, codecVersion: 1, feedbackVersion: 0, mediaReadyGate: 1, mediaVersion: 0, performanceVersion: 3, frameMetadataVersion: 1, compactFrameVersion: 1, frameBundleVersion: 1, binaryAckVersion: 0, audioFrameSamples: 120, audioRoutingVersion: 1, remoteLogVersion: 1, auxiliaryDataVersion: 1 });
     this.control.onmessage = (e) => {
       try {
         if (typeof e.data !== "string" || e.data.length > 65536) throw Error("control-size");
@@ -10385,6 +10935,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
   auxiliary;
   audioRouting;
   history = new PerformanceHistory();
+  dropDiagnostics = browserDropDiagnostics(this.history);
   progress = new VideoProgress();
   audioReceiver;
   get active() {
@@ -10423,6 +10974,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
   sequence = 0;
   timer;
   drawTimer;
+  dropLongTasks;
   frames = [];
   frameInfo = /* @__PURE__ */ new Map();
   decodeTimes = [];
@@ -10441,6 +10993,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     this.node = new AudioWorkletNode(this.audioContext, "remote-display-audio", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { module: await WebAssembly.compile(bytes), wallBase: Date.now() - this.audioContext.currentTime * 1e3 + (this.audioContext.baseLatency || 0) * 1e3 } });
     this.node.connect(this.audioContext.destination);
     this.node.port.onmessage = (e) => {
+      if (browserAudioOutputSpans(this.history, e.data)) return;
       if (e.data.frames) {
         for (const f of e.data.frames) this.history.audioRendered({ ...f, outputMs: this.playback.outputLatencyMs });
         return;
@@ -10449,12 +11002,13 @@ var BrowserSession = class extends import_events2.EventEmitter {
       this.playback.observeOutputUnderflows(e.data.underflows);
       this.history.counters.nativeUnderflows = e.data.underflows;
     };
-    this.playback = new AudioPlayback((pcm, source, traceId) => {
+    this.playback = new AudioPlayback((pcm, source, traceId, missing) => {
       if (settings.mute || this.audioContext.state !== "running") return;
       const data = pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.length), sent = traceNow();
       if (traceId !== void 0) this.history.audioSent(traceId, sent);
-      this.node.port.postMessage({ pcm: data, source, traceId, traceOffset: sent - Date.now() }, [data]);
+      this.node.port.postMessage({ pcm: data, source, traceId, missing, traceOffset: sent - Date.now() }, [data]);
     });
+    this.playback.diagnostics = this.dropDiagnostics;
     this.playback.timeline.audioDirectPcm = true;
     this.playback.timeline.audioNativeBufferMs = 12.5;
     this.playback.timeline.audioIoBufferMs = 128 / 48;
@@ -10630,6 +11184,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
   }
   tick() {
     if (this.closed) return;
+    configureBrowserDrops(this.history, settings, this.peerMetadata, this.ready, !document.hidden, this.audioContext.state === "running");
     if (performance.now() - this.lastPeer > 3e4) {
       this.close("\u63A5\u7D9A\u304C\u30BF\u30A4\u30E0\u30A2\u30A6\u30C8\u3057\u307E\u3057\u305F", true);
       return;
@@ -10649,7 +11204,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     this.playback.timeline.audioRenderReservationMs = (this.audioContext.baseLatency || 0) * 1e3;
     if (this.audioContext.state === "running") this.node.port.postMessage({ wallBase: base ?? Date.now() - this.audioContext.currentTime * 1e3 });
     const plans = this.playback.networkTiming(), c = audioOutputControl(this.playback);
-    if (this.clock.state().known && this.audioContext.state === "running") this.node.port.postMessage({ timeline: c.audioRenderOffsetMs, margin: c.audioRecoveryMarginMs, rate: c.audioPlaybackRate, mode: c.audioPlaybackMode });
+    if (this.clock.state().known && this.audioContext.state === "running") this.node.port.postMessage({ timeline: c.audioRenderOffsetMs, margin: c.audioRecoveryMarginMs, rate: c.audioPlaybackRate, mode: c.audioPlaybackMode, reserveMs: c.audioPcmReserveMs });
     if (Date.now() - (this.stat.updated || 0) > 1e3) {
       this.stat.updated = Date.now();
       this.send({ kind: "metadata", value: { videoProgress: this.progress.state() } });
@@ -10757,7 +11312,7 @@ var BrowserSession = class extends import_events2.EventEmitter {
     this.playback.observeVideo(f.capturedMs, Date.now(), f.trace?.host?.hostIpc === void 0 ? void 0 : ["convert", "setup", "encode", "hostIpc"].reduce((n, k) => n + (f.trace.host[k] || 0), 0));
     const offset = this.playback.targetOffset(), plan = this.playback.videoNetworkPlan;
     this.history.videoQueued(f.sequence, traceNow(), void 0, 0, offset === void 0 ? void 0 : f.capturedMs + offset + traceNow() - Date.now() + (plan.targetMs - plan.budgetMs));
-    this.decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: t, data: f.data }));
+    this.dropDiagnostics.measure("video-playout", () => this.decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: t, data: f.data })));
   }
   decoded(v) {
     const info = this.frameInfo.get(v.timestamp);
@@ -10812,7 +11367,8 @@ var BrowserSession = class extends import_events2.EventEmitter {
     }
     canvas.width = f.v.displayWidth;
     canvas.height = f.v.displayHeight;
-    ctx.drawImage(f.v, 0, 0);
+    this.dropDiagnostics.measure("video-playout", () => ctx.drawImage(f.v, 0, 0));
+    this.history.drops.presented(performance.now(), f.info.sequence);
     this.progress.mark("presented");
     this.history.videoPresented(f.info.sequence, traceNow(), !document.hidden);
     f.v.close();
@@ -10847,6 +11403,9 @@ var BrowserSession = class extends import_events2.EventEmitter {
   }
   close(reason, reconnect = false) {
     if (this.closed) return;
+    this.history.drops.configureVideo(0, false);
+    this.history.drops.configureAudio(false);
+    this.dropLongTasks?.disconnect();
     recentEvents.push({ at: Date.now(), event: "session-ended", reason, framesReceived: this.stat.framesReceived, drawn: this.stat.drawn, reconnect });
     if (recentEvents.length > 32) recentEvents.shift();
     this.release();

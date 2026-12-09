@@ -4613,7 +4613,8 @@ function row(p) {
   role.textContent = deviceRole(p);
   const sub = document.createElement("p");
   sub.className = "muted";
-  sub.textContent = p.blocked ? "\u30D6\u30ED\u30C3\u30AF\u4E2D" : state?.activePeerId === p.id && state?.connected ? "\u25CF \u63A5\u7D9A\u4E2D" : p.client && p.incomingDisabled ? "\u3053\u306EPC\u3078\u306E\u63A5\u7D9A\u306F\u8A31\u53EF\u3057\u3066\u3044\u307E\u305B\u3093" : p.lan ? "\u25CF LAN \xB7 \u5F85\u6A5F\u4E2D" : state?.rendezvous?.online?.[p.id] ? "\u25CF \u30AA\u30F3\u30E9\u30A4\u30F3 \xB7 \u5F85\u6A5F\u4E2D" : "\u25CB \u30AA\u30D5\u30E9\u30A4\u30F3";
+  const incoming = (state?.incomingSessions || []).filter((a) => a.peerId === p.id);
+  sub.textContent = p.blocked ? "\u30D6\u30ED\u30C3\u30AF\u4E2D" : incoming.some((a) => a.connected) ? "\u25CF \u3053\u306EPC\u306B\u63A5\u7D9A\u4E2D" : state?.activePeerId === p.id && state?.connected ? "\u25CF \u63A5\u7D9A\u4E2D" : p.client && p.incomingDisabled ? "\u3053\u306EPC\u3078\u306E\u63A5\u7D9A\u306F\u8A31\u53EF\u3057\u3066\u3044\u307E\u305B\u3093" : p.lan ? "\u25CF LAN \xB7 \u5F85\u6A5F\u4E2D" : state?.rendezvous?.online?.[p.id] ? "\u25CF \u30AA\u30F3\u30E9\u30A4\u30F3 \xB7 \u5F85\u6A5F\u4E2D" : "\u25CB \u30AA\u30D5\u30E9\u30A4\u30F3";
   const info = document.createElement("details"), summary = document.createElement("summary"), id2 = document.createElement("p");
   summary.textContent = "\u7AEF\u672B\u306E\u8B58\u5225\u60C5\u5831";
   id2.className = "mono";
@@ -4623,10 +4624,14 @@ function row(p) {
   e.append(desc);
   const buttons = document.createElement("div");
   buttons.className = "device-actions";
+  for (const session of incoming) {
+    if (state?.outgoingConnected === false) buttons.append(action("\u3053\u306E\u63A5\u7D9A\u306E\u8A2D\u5B9A", () => void call("session-select", session.session)));
+    buttons.append(action("\u3053\u306E\u63A5\u7D9A\u3092\u5207\u65AD", () => void call("session-disconnect", session.session)));
+  }
   if (p.blocked) buttons.append(action("\u30D6\u30ED\u30C3\u30AF\u89E3\u9664", () => void call("block", { id: p.id, blocked: false })));
   else {
     if (p.server) {
-      const connected = state?.activePeerId === p.id && (state?.connected || state?.connecting);
+      const connected = state?.outgoingConnected !== false && state?.activePeerId === p.id && (state?.connected || state?.connecting);
       const b = action(connected ? "\u63A5\u7D9A\u4E2D" : "\u63A5\u7D9A", () => void call("connect", p.id));
       b.disabled = connected;
       buttons.append(b);
@@ -4741,7 +4746,7 @@ function render(s) {
   $("pairDevice").disabled = !r.connected || r.authBusy;
   $("centralError").textContent = r.error || "";
   if (r.authBusy) $("pairStatus").textContent = r.diagnostic?.stage === "approval-pending" ? "\u63A5\u7D9A\u5148\u306ERemote Display\u3067\u63A5\u7D9A\u3092\u8A31\u53EF\u3057\u3066\u304F\u3060\u3055\u3044\uFF08\u627F\u8A8D\u5F85\u3061\uFF09" : "\u63A5\u7D9A\u60C5\u5831\u3092\u7167\u5408\u3057\u3066\u3044\u307E\u3059";
-  const key = JSON.stringify([s.peers, s.activePeerId, s.connected, s.connecting, r.online, r.approvals]);
+  const key = JSON.stringify([s.peers, s.activePeerId, s.connected, s.connecting, r.online, r.approvals, s.incomingSessions?.map((a) => [a.session, a.peerId, a.connected])]);
   if (key !== peersKey) {
     peersKey = key;
     const nodes = [];
@@ -4984,6 +4989,79 @@ init_globals();
 function browserKeyPlatform(platform) {
   return /^Mac/.test(platform) ? "darwin" : /^Win/.test(platform) ? "win32" : /^Linux/.test(platform) ? "linux" : void 0;
 }
+
+// src/browser/keyboard.ts
+init_globals();
+var controls = /* @__PURE__ */ new Set(["Escape", "Backspace", "Tab", "Enter", "Space", "CapsLock", "NumLock", "ScrollLock", "Pause", "PrintScreen", "ContextMenu", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Insert", "Delete", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote", "Backquote", "Comma", "Period", "Slash", "IntlBackslash", "IntlRo", "IntlYen", "Convert", "NonConvert", "KanaMode"]);
+var modeKeys = /* @__PURE__ */ new Set(["ZenkakuHankaku", "HankakuZenkaku", "Hankaku", "Zenkaku", "Kanji"]);
+var modifiers = /* @__PURE__ */ new Map([["Control", "Control"], ["Ctrl", "Control"], ["Shift", "Shift"], ["Alt", "Alt"], ["AltGraph", "Alt"], ["Meta", "Meta"], ["OS", "Meta"], ["Win", "Meta"]]);
+var legacyModifiers = /* @__PURE__ */ new Map([[16, "Shift"], [17, "Control"], [18, "Alt"], [91, "Meta"], [92, "Meta"]]);
+function physicalCode(event) {
+  const code = typeof event.code === "string" ? event.code : "";
+  if (code === "Lang5" || modeKeys.has(event.key || "") || event.keyCode === 243 || event.keyCode === 244) return "ImeToggle";
+  if (/^(Control|Shift|Alt|Meta)(Left|Right)$/.test(code)) return code;
+  if (/^OS(Left|Right)$/.test(code)) return code.replace(/^OS/, "Meta");
+  const modifier = modifiers.get(code) || (["", "Unidentified", "Process"].includes(code) ? modifiers.get(event.key || "") : void 0);
+  if (modifier) return modifier + (event.location === 2 ? "Right" : "Left");
+  if (controls.has(code) || /^(Key[A-Z]|Digit[0-9]|F(?:[1-9]|1\d|2[0-4])|Numpad(?:[0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter|Equal|Comma)|Lang[1-4])$/.test(code)) return code;
+  const legacy = legacyModifiers.get(event.keyCode || 0);
+  if (legacy) return legacy + (event.location === 2 || event.keyCode === 92 ? "Right" : "Left");
+  return void 0;
+}
+function browserKeyForHost(code, sourcePlatform, hostPlatform) {
+  if (sourcePlatform === "win32" && hostPlatform === "darwin") {
+    if (/^Control(Left|Right)$/.test(code)) return code.replace(/^Control/, "Meta");
+    if (/^Meta(Left|Right)$/.test(code)) return code.replace(/^Meta/, "Control");
+  }
+  return code;
+}
+var BrowserKeyboard = class {
+  held = /* @__PURE__ */ new Map();
+  toggleSlots = /* @__PURE__ */ new Set();
+  reset() {
+    this.held.clear();
+    this.toggleSlots.clear();
+  }
+  event(event, down, sourcePlatform, hostPlatform, imeToggleReady = false) {
+    let physical = physicalCode(event);
+    const raw2 = event.code || "";
+    let slot = /^(Backquote|Lang5)$/.test(raw2) ? raw2 : physical;
+    if ((!physical || physical === "Backquote") && event.key === "Process" && event.keyCode === 229 && this.toggleSlots.has(raw2)) {
+      physical = "ImeToggle";
+      slot = raw2;
+    }
+    if (!physical || !slot) return;
+    if (physical === "ImeToggle") {
+      slot = /^(Backquote|Lang5)$/.test(raw2) ? raw2 : "ImeToggle";
+      this.toggleSlots.add(slot);
+    }
+    if (down) {
+      const old2 = this.held.get(slot);
+      if (physical === "ImeToggle" && (old2 || event.repeat)) return;
+      let wire = old2?.wire ?? browserKeyForHost(physical, sourcePlatform, hostPlatform);
+      if (physical === "ImeToggle") wire = hostPlatform === "win32" ? "Backquote" : hostPlatform === "darwin" && imeToggleReady ? "ImeToggle" : void 0;
+      const value = { physical: old2?.physical ?? physical, wire };
+      this.held.set(slot, value);
+      return { physical: value.physical, value: value.wire ? { type: "key", code: value.wire, down } : void 0, unsupportedIme: physical === "ImeToggle" && !wire };
+    }
+    let old = this.held.get(slot);
+    if (!old && (["", "Unidentified", "Process"].includes(raw2) || modifiers.has(raw2)) && /^(Control|Shift|Alt|Meta)(Left|Right)$/.test(physical)) {
+      const family = physical.replace(/(Left|Right)$/, ""), matches = [...this.held].filter(([, v]) => v.physical.startsWith(family));
+      if (matches.length === 1) {
+        [slot, old] = matches[0];
+      }
+    }
+    if (!old && physical === "ImeToggle") {
+      const matches = [...this.held].filter(([, v]) => v.physical === "ImeToggle");
+      if (matches.length === 1) {
+        [slot, old] = matches[0];
+      }
+    }
+    if (!old) return;
+    this.held.delete(slot);
+    return { physical: old.physical, value: old.wire ? { type: "key", code: old.wire, down } : void 0, unsupportedIme: false };
+  }
+};
 
 // src/video/progress.ts
 init_globals();
@@ -10986,6 +11064,9 @@ var BrowserSession = class extends import_events2.EventEmitter {
   get peerId() {
     return this.grant.peer.id;
   }
+  keyboard = new BrowserKeyboard();
+  peerPlatform;
+  peerImeInputVersion = 0;
   peerMetadata = {};
   peerDisplay = false;
   peerCodec = false;
@@ -11130,6 +11211,8 @@ var BrowserSession = class extends import_events2.EventEmitter {
     if (m.kind === "hello") {
       if (m.session !== this.session || m.from !== this.grant.peer.id) throw Error("hello-binding");
       if (this.ready) return;
+      this.peerPlatform = ["darwin", "win32", "linux"].includes(m.sourcePlatform) ? m.sourcePlatform : void 0;
+      this.peerImeInputVersion = this.peerPlatform === "darwin" && m.imeInputVersion === 1 ? 1 : 0;
       this.ready = true;
       this.peerDisplay = m.displaySwitchVersion === 1;
       this.peerCodec = m.codecVersion === 1;
@@ -11221,7 +11304,19 @@ var BrowserSession = class extends import_events2.EventEmitter {
       this.send({ kind: "input", epoch: this.epoch, sequence: this.sequence++, value });
     }
   }
+  keyEvent(e, down) {
+    const key = this.keyboard.event(e, down, browserKeyPlatform(navigator.platform), this.peerPlatform, this.peerImeInputVersion === 1 && this.peerMetadata.imeInputVersion === 1);
+    if (!key) return;
+    const route = this.escape.route(key.physical, down, performance.now(), settings.shortcutNoThrough);
+    if (route.forward && key.value) this.input(key.value);
+    if (key.unsupportedIme) {
+      warning = "\u63A5\u7D9A\u5148Mac\u3092\u66F4\u65B0\u3059\u308B\u3068\u534A\u89D2\uFF0F\u5168\u89D2\u30AD\u30FC\u3067\u5165\u529B\u30E2\u30FC\u30C9\u3092\u5207\u308A\u66FF\u3048\u3089\u308C\u307E\u3059";
+      notify();
+    }
+    if (route.open) showSettings();
+  }
   release() {
+    this.keyboard.reset();
     this.heldButtons.clear();
     this.escape.reset();
     this.send({ kind: "release" });
@@ -11741,9 +11836,7 @@ canvas.addEventListener("wheel", (e) => {
 for (const type of ["keydown", "keyup"]) canvas.addEventListener(type, (e) => {
   if (!active) return;
   e.preventDefault();
-  const down = type === "keydown", route = active.escape.route(e.code, down, performance.now(), settings.shortcutNoThrough);
-  if (route.forward) active.input({ type: "key", code: e.code, down });
-  if (route.open) showSettings();
+  active.keyEvent(e, type === "keydown");
 });
 window.addEventListener("blur", () => active?.release());
 document.addEventListener("visibilitychange", () => {

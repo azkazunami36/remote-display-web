@@ -1,6 +1,6 @@
 // src/audio-output-control.ts
 function audioOutputRate(rate, mode) {
-  const rapid = mode === "fast-recovery" || mode === "buffering";
+  const rapid = mode === "fast-recovery" && rate > 1.00101;
   return { rate: Math.max(rapid ? 14 / 15 : 0.999, Math.min(rapid ? 16 / 15 : 1.001, Number.isFinite(rate) ? rate : 1)), preserve: rapid };
 }
 
